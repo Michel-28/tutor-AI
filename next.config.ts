@@ -18,15 +18,7 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-   webpack: (config, { isServer }) => {
-    // Exclude pdf-parse from the client bundle and handle it correctly on the server.
-    if (!isServer) {
-      config.externals.push({
-        'pdf-parse': 'commonjs pdf-parse',
-      });
-    }
-    return config;
-  },
+  serverComponentsExternalPackages: ['pdf-parse'],
 };
 
 export default nextConfig;
