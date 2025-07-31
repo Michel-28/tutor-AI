@@ -82,6 +82,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+
 
 type AiResult = {
   type: "explanation" | "answer" | "questions" | "visualization" | "error";
@@ -104,6 +106,7 @@ export default function CoursePage() {
   const { setTheme, theme } = useTheme();
 
   const { courses, setCourses, isLoading } = useCourses();
+  const [isAddCourseOpen, setIsAddCourseOpen] = useState(false);
   const [selectedContentCategory, setSelectedContentCategory] =
     useState<ContentCategory>("syllabus");
   const [aiResult, setAiResult] = useState<AiResult | null>(null);
@@ -491,38 +494,47 @@ export default function CoursePage() {
               </CardContent>
             </Card>
           )}
-          {aiResult && (
+          {aiResult && !isGenerating && (
             <Card className="max-h-[60vh] overflow-y-auto">
               <CardHeader>
                 <CardTitle className="capitalize">
                   {aiResult.type} Result
                 </CardTitle>
-                {aiResult.diagramPrompt && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-2"
-                    onClick={() =>
-                      handleGenerateVisualization(aiResult.diagramPrompt)
-                    }
-                    disabled={isVisualizing}
-                  >
-                    <BrainCircuit className="mr-2 h-4 w-4" />
-                    {isVisualizing
-                      ? "Generating..."
-                      : "Generate Visualization"}
-                  </Button>
-                )}
               </CardHeader>
               <CardContent>
-                {aiResult.imageUrl && (
+                {aiResult.diagramPrompt && (
                   <div className="mb-4">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        handleGenerateVisualization(aiResult.diagramPrompt)
+                      }
+                      disabled={isVisualizing}
+                    >
+                      <BrainCircuit className="mr-2 h-4 w-4" />
+                      {isVisualizing
+                        ? "Generating Visualization..."
+                        : "Generate Visualization"}
+                    </Button>
+                  </div>
+                )}
+                 {isVisualizing && (
+                    <div className="flex items-center justify-center p-8">
+                       <div className="flex flex-col items-center gap-2">
+                        <BrainCircuit className="h-8 w-8 animate-pulse text-primary" />
+                        <p className="text-muted-foreground text-sm">Generating image...</p>
+                      </div>
+                    </div>
+                  )}
+                {aiResult.imageUrl && (
+                  <div className="my-4 rounded-lg border overflow-hidden">
                     <Image
                       src={aiResult.imageUrl}
                       alt="Generated visualization"
                       width={512}
                       height={512}
-                      className="rounded-lg"
+                      className="w-full h-auto"
                     />
                   </div>
                 )}

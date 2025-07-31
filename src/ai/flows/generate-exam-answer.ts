@@ -32,15 +32,12 @@ const generateExamAnswerPrompt = ai.definePrompt({
   name: 'generateExamAnswerPrompt',
   input: {schema: GenerateExamAnswerInputSchema},
   output: {schema: GenerateExamAnswerOutputSchema},
-  prompt: `You are an AI assistant designed to generate exam-ready answers for B.Tech students.
-
-  The student is requesting an answer tailored for {{marks}} marks.
-  The concept to explain is: {{concept}}
+  prompt: `You are an AI assistant for B.Tech students. Generate an answer for "{{concept}}" suitable for writing in an {{marks}}-mark exam. Keep it concise, to the point, with no extra examples. Use a structured format: Introduction, Explanation, Conclusion. Output only what the student should memorize for exams.
 
   The generated answer should be:
   - of appropriate length for the specified marks.
-  - structured for easy memorization.
-  - avoid unnecessary details.
+  - structured for easy memorization with an introduction, body, and conclusion.
+  - avoid unnecessary details or examples.
 
   Here is syllabus content that may be helpful:
   {{#if syllabus}}
@@ -56,7 +53,7 @@ const generateExamAnswerPrompt = ai.definePrompt({
   There is no uploaded content available.
   {{/if}}
 
-  Generate the exam-ready answer:
+  Generate the exam-ready answer for {{marks}} marks:
   `,
 });
 

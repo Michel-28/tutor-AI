@@ -40,13 +40,28 @@ const generateTeacherModeExplanationPrompt = ai.definePrompt({
   },
   prompt: `You are an expert B.Tech professor, skilled at explaining complex topics to students.
 
-  Provide a detailed explanation of the following concept, as if you were teaching a class. Include definitions, paragraph explanations, bullet point summaries, real-world examples, and suggestions for visualizations or diagrams that would help the student understand the concept.
+  Explain the concept of "{{{concept}}}" like a real professor. Include the following:
+  - Clear definition
+  - Explanation in paragraph + bullet points
+  - Real-world examples
+  - A prompt for a diagram that helps visualize the idea
+  - Code example if applicable
 
-  Concept: {{{concept}}}
+  The output should be informative and easy to understand.
 
-  {% if syllabus %}Syllabus: {{{syllabus}}}.{% endif %}
+  Here is the course syllabus for context:
+  {{#if syllabus}}
+  {{{syllabus}}}
+  {{else}}
+  No syllabus provided.
+  {{/if}}
 
-  {% if uploadedContent %}Uploaded Content: {{{uploadedContent}}}.{% endif %}
+  Here is additional content provided by the user:
+  {{#if uploadedContent}}
+  {{{uploadedContent}}}
+  {{else}}
+  No additional content provided.
+  {{/if}}
 
   Please format your response with appropriate headings and subheadings.
 
