@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
@@ -85,15 +86,11 @@ type ChatMessage = {
 export function TutorAiDashboard() {
   const { toast } = useToast();
   const [courses, setCourses] = useState<Course[]>(initialCourses);
-  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(
+    initialCourses.length > 0 ? initialCourses[0].id : null
+  );
   const [selectedContentCategory, setSelectedContentCategory] =
     useState<ContentCategory>("syllabus");
-
-  useEffect(() => {
-    if (initialCourses.length > 0) {
-      setSelectedCourseId(initialCourses[0].id);
-    }
-  }, []);
 
   const [aiResult, setAiResult] = useState<AiResult | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -522,7 +519,7 @@ export function TutorAiDashboard() {
                 <h4 className="font-medium text-center">AI Assistant</h4>
                 <p className="text-sm text-muted-foreground text-center">Ask me anything about your course!</p>
             </div>
-            <ScrollArea className="flex-grow p-4">
+            <ScrollArea className="flex-grow h-0 p-4">
               <div className="space-y-4">
                 {chatMessages.map((msg, index) => (
                   <div key={index} className={`flex items-end gap-2 ${msg.role === 'user' ? 'justify-end' : ''}`}>
@@ -537,9 +534,9 @@ export function TutorAiDashboard() {
                    <div className="flex items-end gap-2">
                       <Avatar className="h-8 w-8"><AvatarImage src="https://placehold.co/40x40" data-ai-hint="robot face" /></Avatar>
                      <div className="rounded-lg px-3 py-2 bg-muted flex items-center gap-2">
-                        <Skeleton className="w-2 h-2 rounded-full" />
-                        <Skeleton className="w-2 h-2 rounded-full animate-pulse-delay-200" />
-                        <Skeleton className="w-2 h-2 rounded-full animate-pulse-delay-400" />
+                        <div className="w-2 h-2 rounded-full bg-muted-foreground animate-pulse" />
+                        <div className="w-2 h-2 rounded-full bg-muted-foreground animate-pulse delay-200" />
+                        <div className="w-2 h-2 rounded-full bg-muted-foreground animate-pulse delay-400" />
                      </div>
                    </div>
                 )}
