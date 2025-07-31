@@ -28,7 +28,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { UserNav } from "@/components/user-nav";
 import { Logo } from "@/components/logo";
-import { courses as initialCourses, user } from "@/lib/placeholder-data";
+import { user } from "@/lib/placeholder-data";
 import type { Course } from "@/lib/types";
 import {
   Dialog,
@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
+import { useCourses } from "@/hooks/use-courses";
 
 // Mapping of course names to icons
 const courseIcons: { [key: string]: React.ElementType } = {
@@ -54,7 +55,7 @@ const courseIcons: { [key: string]: React.ElementType } = {
 export function TutorAiDashboard() {
   const router = useRouter();
   const { setTheme, theme } = useTheme();
-  const [courses, setCourses] = useState<Course[]>(initialCourses);
+  const { courses, setCourses, isLoading } = useCourses();
   const [isAddCourseOpen, setIsAddCourseOpen] = useState(false);
   const [newCourseName, setNewCourseName] = useState("");
 
@@ -120,37 +121,51 @@ export function TutorAiDashboard() {
           </p>
         </div>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {courses.map((course) => (
-            <Card
-              key={course.id}
-              className="group cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1"
-              onClick={() => handleCourseClick(course.id)}
-            >
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  {course.subjectCode}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col items-center justify-center p-6 pt-2">
-                <div className="mb-4">{getCourseIcon(course.name)}</div>
-                <p className="text-center text-lg font-semibold">
-                  {course.name}
+          {isLoading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <Card key={i}>
+                <CardContent className="flex flex-col items-center justify-center p-6">
+                   <div className="mb-4 h-10 w-10 bg-muted rounded-full animate-pulse" />
+                   <div className="h-6 w-3/4 mb-2 bg-muted rounded animate-pulse" />
+                   <div className="h-4 w-1/2 bg-muted rounded animate-pulse" />
+                </CardContent>
+              </Card>
+            ))
+          ) : (
+            <>
+              {courses.map((course) => (
+                <Card
+                  key={course.id}
+                  className="group cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1"
+                  onClick={() => handleCourseClick(course.id)}
+                >
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                      {course.subjectCode}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex flex-col items-center justify-center p-6 pt-2">
+                    <div className="mb-4">{getCourseIcon(course.name)}</div>
+                    <p className="text-center text-lg font-semibold">
+                      {course.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {course.year} &middot; {course.semester} Sem
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+              <Card
+                className="group flex cursor-pointer flex-col items-center justify-center border-2 border-dashed bg-transparent p-6 transition-colors hover:border-primary hover:bg-primary/5"
+                onClick={() => setIsAddCourseOpen(true)}
+              >
+                <PlusCircle className="h-10 w-10 text-muted-foreground transition-colors group-hover:text-primary" />
+                <p className="mt-4 font-semibold text-muted-foreground transition-colors group-hover:text-primary">
+                  Add New Course
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {course.year} &middot; {course.semester} Sem
-                </p>
-              </CardContent>
-            </Card>
-          ))}
-          <Card
-            className="group flex cursor-pointer flex-col items-center justify-center border-2 border-dashed bg-transparent p-6 transition-colors hover:border-primary hover:bg-primary/5"
-            onClick={() => setIsAddCourseOpen(true)}
-          >
-            <PlusCircle className="h-10 w-10 text-muted-foreground transition-colors group-hover:text-primary" />
-            <p className="mt-4 font-semibold text-muted-foreground transition-colors group-hover:text-primary">
-              Add New Course
-            </p>
-          </Card>
+              </Card>
+            </>
+          )}
         </div>
       </main>
 
@@ -186,3 +201,5 @@ export function TutorAiDashboard() {
     </div>
   );
 }
+
+    

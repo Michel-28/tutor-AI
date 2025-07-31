@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import {
@@ -64,6 +64,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { useCourses } from "@/hooks/use-courses";
 
 type AiResult = {
   type: "explanation" | "answer" | "questions" | "visualization" | "error";
@@ -83,7 +84,7 @@ export default function CoursePage() {
   const { toast } = useToast();
   const { setTheme, theme } = useTheme();
 
-  const [courses, setCourses] = useState<Course[]>(initialCourses);
+  const { courses, setCourses, isLoading } = useCourses();
   const [selectedContentCategory, setSelectedContentCategory] =
     useState<ContentCategory>("syllabus");
   const [aiResult, setAiResult] = useState<AiResult | null>(null);
@@ -106,16 +107,15 @@ export default function CoursePage() {
     value: string
   ) => {
     if (!selectedCourse) return;
-    setCourses((prevCourses) =>
-      prevCourses.map((course) =>
-        course.id === courseId
-          ? {
-              ...course,
-              content: { ...course.content, [category]: value },
-            }
-          : course
-      )
+    const newCourses = courses.map((course) =>
+      course.id === courseId
+        ? {
+            ...course,
+            content: { ...course.content, [category]: value },
+          }
+        : course
     );
+    setCourses(newCourses);
   };
 
   const getContextForAI = () => {
@@ -278,6 +278,17 @@ export default function CoursePage() {
     }
   };
   
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <BrainCircuit className="h-12 w-12 animate-pulse text-primary" />
+          <p className="text-muted-foreground">Loading your course...</p>
+        </div>
+      </div>
+    )
+  }
+
   if (!selectedCourse) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -653,3 +664,5 @@ export default function CoursePage() {
     </SidebarProvider>
   );
 }
+
+    
