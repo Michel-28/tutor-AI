@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
@@ -17,6 +18,10 @@ import {
   Moon,
   Sun,
   PlusCircle,
+  Trash2,
+  Edit,
+  Save,
+  X,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -33,7 +38,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { courses as initialCourses, user } from "@/lib/placeholder-data";
+import { user } from "@/lib/placeholder-data";
 import type { Course, ContentCategory } from "@/lib/types";
 import { MarkdownRenderer } from "@/components/markdown-renderer";
 import { generateTeacherModeExplanation } from "@/ai/flows/generate-explanation";
@@ -65,6 +70,17 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { useCourses } from "@/hooks/use-courses";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 type AiResult = {
   type: "explanation" | "answer" | "questions" | "visualization" | "error";
@@ -94,6 +110,10 @@ export default function CoursePage() {
   const [chatInput, setChatInput] = useState("");
   const [isChatting, setIsChatting] = useState(false);
   const [isVisualizing, setIsVisualizing] = useState(false);
+  const [isEditingDetails, setIsEditingDetails] = useState(false);
+  const [editedCourseName, setEditedCourseName] = useState("");
+  const [editedCourseCode, setEditedCourseCode] = useState("");
+
 
   const courseId = typeof params.id === "string" ? params.id : "";
 
@@ -101,6 +121,13 @@ export default function CoursePage() {
     () => courses.find((c) => c.id === courseId),
     [courses, courseId]
   );
+  
+  useEffect(() => {
+    if (selectedCourse) {
+      setEditedCourseName(selectedCourse.name);
+      setEditedCourseCode(selectedCourse.subjectCode || "");
+    }
+  }, [selectedCourse]);
 
   const handleContentChange = (
     category: ContentCategory,
@@ -117,6 +144,37 @@ export default function CoursePage() {
     );
     setCourses(newCourses);
   };
+  
+  const handleSaveCourseDetails = () => {
+    if (!selectedCourse) return;
+    const newCourses = courses.map((course) =>
+      course.id === courseId
+        ? {
+            ...course,
+            name: editedCourseName,
+            subjectCode: editedCourseCode,
+          }
+        : course
+    );
+    setCourses(newCourses);
+    setIsEditingDetails(false);
+    toast({
+        title: "Course Updated",
+        description: "The course details have been saved.",
+    })
+  };
+
+  const handleDeleteCourse = () => {
+    const newCourses = courses.filter((course) => course.id !== courseId);
+    setCourses(newCourses);
+    toast({
+        title: "Course Deleted",
+        description: `"${selectedCourse?.name}" has been removed.`,
+        variant: "destructive"
+    })
+    router.push("/");
+  };
+
 
   const getContextForAI = () => {
     if (!selectedCourse) return "";
@@ -370,11 +428,60 @@ export default function CoursePage() {
         <SidebarInset>
            <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
             <SidebarTrigger className="sm:hidden" />
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-semibold">
-                {selectedCourse.name}
-              </h1>
+             <div className="flex-1">
+              {!isEditingDetails ? (
+                <div className="flex items-center gap-2">
+                  <h1 className="text-xl font-semibold">
+                    {selectedCourse.name}
+                  </h1>
+                   <span className="text-sm text-muted-foreground">({selectedCourse.subjectCode})</span>
+                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setIsEditingDetails(true)}>
+                    <Edit />
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Input 
+                    value={editedCourseName} 
+                    onChange={(e) => setEditedCourseName(e.target.value)}
+                    className="h-9 text-xl font-semibold"
+                  />
+                  <Input 
+                    value={editedCourseCode}
+                    onChange={(e) => setEditedCourseCode(e.target.value)}
+                    className="h-9 w-32"
+                    placeholder="Code"
+                  />
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-green-600" onClick={handleSaveCourseDetails}>
+                    <Save />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setIsEditingDetails(false)}>
+                    <X />
+                  </Button>
+                </div>
+              )}
             </div>
+             <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" size="sm">
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete Course
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete the course
+                    and all of its content.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDeleteCourse}>Continue</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </header>
           <main className="flex flex-1 flex-col gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:flex-row">
             <div className="flex-1 lg:max-w-xl xl:max-w-2xl">
