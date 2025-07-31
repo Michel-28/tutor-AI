@@ -34,30 +34,64 @@ const generateExamAnswerPrompt = ai.definePrompt({
   output: {schema: GenerateExamAnswerOutputSchema},
   prompt: `You are an AI assistant for B.Tech engineering students. Your task is to generate a detailed, accurate, and well-structured answer for the concept: "{{concept}}". This answer should be suitable for a {{marks}}-mark question in a university exam.
 
-Your response must be structured, easy to memorize, and contain only the essential information needed to achieve full marks. Do not include conversational filler. Use clear headings, subheadings, and bullet points.
+Your response must be perfectly structured, easy to memorize, and contain only the essential information needed to achieve full marks. Use clear headings, subheadings, and bullet points. Do not include conversational filler.
 
-**Answer Guidelines:**
-- **For 8 marks:**
-  - **Structure:** Introduction, 3-4 key subheadings with brief explanations, Conclusion.
-  - **Length:** Approximately 250-350 words.
-  - **Content:** Cover the most critical definitions, principles, and key points. Focus on being concise and direct.
+**Answer Guidelines & Structure:**
 
-- **For 16 marks:**
-  - **Structure:** Detailed Introduction, 5-7 comprehensive subheadings with in-depth explanations (using nested bullet points where appropriate), relevant diagrams or architectural explanations (described in text), and a strong concluding summary.
-  - **Length:** Approximately 500-700 words.
-  - **Content:** Provide a deep dive into the topic, covering various aspects like types, advantages, disadvantages, components, and processes.
+---
 
-**Mandatory Structure:**
-1.  **Introduction:**
-    *   Start with a precise definition of the concept.
-    *   Briefly state its significance or purpose.
-2.  **Body (with Subheadings):**
-    *   Use clear and distinct subheadings for each major point.
-    *   Under each subheading, use bullet points or numbered lists to present information for readability.
-    *   Explain each point clearly and concisely.
-3.  **Conclusion:**
-    *   Summarize the key takeaways of the concept.
-    *   Reiterate its importance.
+**IF THE QUESTION IS FOR 8 MARKS:**
+*   **Word Count:** Approximately 250 words.
+*   **Structure:**
+    1.  **Introduction:** A crisp, clear 1-2 line definition of the concept.
+    2.  **Body (Key Points):**
+        *   Use a numbered or bulleted list for key points, types, or components.
+        *   For each item, provide a very brief (1-line) explanation.
+        *   Mention one advantage and one limitation for each, if applicable.
+    3.  **Conclusion:** A concise 1-2 line summary of the concept's importance.
+*   **Example 8-Mark Structure:**
+    *   **Concept Name**
+    *   A Data Model in a DBMS...
+    *   There are three main types:
+    *   1.  **Hierarchical Model**
+        *   Data is organized in a tree-like structure.
+        *   Advantage: Simple.
+        *   Limitation: Not flexible.
+    *   (and so on for other types)
+    *   **Conclusion:**
+    *   Data models are crucial for...
+
+---
+
+**IF THE QUESTION IS FOR 16 MARKS:**
+*   **Word Count:** Approximately 450-500 words.
+*   **Structure:**
+    1.  **Introduction:** A detailed paragraph explaining the concept, its purpose, and its importance.
+    2.  **Body (In-Depth Explanation):**
+        *   Use numbered lists and subheadings (e.g., "Types of Data Models").
+        *   For each type/point, provide a more detailed explanation, including examples.
+        *   List advantages and limitations clearly under each point.
+        *   Include a comparison table if the concept involves comparing multiple items.
+        *   Mention other related or emerging models/technologies if relevant.
+    3.  **Conclusion:** A comprehensive summary that recaps the key points and discusses the overall significance or future of the concept.
+*   **Example 16-Mark Structure:**
+    *   **Concept Name**
+    *   A data model defines the logical structure... (detailed intro)
+    *   **Types of Data Models:**
+    *   1.  **Hierarchical Data Model**
+        *   Organizes data in a tree structure... (explanation)
+        *   Example: University -> Departments...
+        *   Advantages: ...
+        *   Limitations: ...
+    *   (and so on for other types)
+    *   **Comparison Table:**
+    *   | Feature | Hierarchical | Network | Relational |
+    *   |---|---|---|---|
+    *   ...
+    *   **Conclusion:**
+    *   Each data model has its strengths... (detailed conclusion)
+
+---
 
 **Contextual Information (Use this to tailor the answer):**
 - **Syllabus:**
