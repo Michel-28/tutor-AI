@@ -517,7 +517,7 @@ export default function CoursePage() {
                         <Upload className="mr-2 h-4 w-4" />
                         Upload PDF
                       </Button>
-                      <Button>Save Content</Button>
+                      <Button onClick={() => toast({ title: "Content Saved!"})}>Save Content</Button>
                     </div>
                   </div>
                 </CardContent>
@@ -771,5 +771,3 @@ export default function CoursePage() {
     </SidebarProvider>
   );
 }
-
-    

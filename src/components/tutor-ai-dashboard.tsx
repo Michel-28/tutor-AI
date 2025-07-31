@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from "react";
@@ -58,6 +59,7 @@ export function TutorAiDashboard() {
   const { courses, setCourses, isLoading } = useCourses();
   const [isAddCourseOpen, setIsAddCourseOpen] = useState(false);
   const [newCourseName, setNewCourseName] = useState("");
+  const [newCourseCode, setNewCourseCode] = useState("");
 
   const handleCourseClick = (courseId: string) => {
     router.push(`/course/${courseId}`);
@@ -68,8 +70,9 @@ export function TutorAiDashboard() {
     if (!newCourseName.trim()) return;
 
     const newCourse: Course = {
-      id: newCourseName.toLowerCase().replace(/\s+/g, "-"),
+      id: newCourseName.toLowerCase().replace(/\s+/g, "-") + "-" + Math.random().toString(36).substring(2,7),
       name: newCourseName,
+      subjectCode: newCourseCode,
       year: "3rd Year", // Default or get from user
       semester: "5th", // Default or get from user
       content: {
@@ -84,6 +87,7 @@ export function TutorAiDashboard() {
 
     setCourses([...courses, newCourse]);
     setNewCourseName("");
+    setNewCourseCode("");
     setIsAddCourseOpen(false);
     router.push(`/course/${newCourse.id}`);
   };
@@ -174,7 +178,7 @@ export function TutorAiDashboard() {
           <DialogHeader>
             <DialogTitle>Add a New Course</DialogTitle>
             <DialogDescription>
-              Enter the name of the course you want to add.
+              Enter the details for the course you want to add.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleAddCourse}>
@@ -189,6 +193,19 @@ export function TutorAiDashboard() {
                   onChange={(e) => setNewCourseName(e.target.value)}
                   className="col-span-3"
                   placeholder="e.g., Computer Networks"
+                  required
+                />
+              </div>
+               <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="course-code" className="text-right">
+                  Course Code
+                </Label>
+                <Input
+                  id="course-code"
+                  value={newCourseCode}
+                  onChange={(e) => setNewCourseCode(e.target.value)}
+                  className="col-span-3"
+                  placeholder="e.g., CS404"
                 />
               </div>
             </div>
@@ -201,5 +218,3 @@ export function TutorAiDashboard() {
     </div>
   );
 }
-
-    
