@@ -47,24 +47,24 @@ Use the provided syllabus and user content to ensure your explanation is relevan
 **Explanation Structure:**
 
 1.  **Introduction & Definition:**
-    *   Start with a clear, concise definition of the concept.
-    *   Explain its purpose and why it's important in the field.
+    *   Start with a clear, concise, and easy-to-understand definition of the concept.
+    *   Explain its purpose and why it is a cornerstone in its respective field.
 
-2.  **Core Explanation (In-Depth):**
-    *   Break down the concept into its fundamental components.
-    *   Use a combination of paragraphs for detailed descriptions and bullet points for key features, advantages, and disadvantages.
-    *   Explain the underlying mechanisms or algorithms step-by-step.
+2.  **Core Principles (In-Depth):**
+    *   Break down the concept into its fundamental principles or components. Use clear subheadings for each.
+    *   For each principle, provide a detailed explanation. Use a combination of paragraphs for descriptions and bullet points for key features, advantages, and disadvantages.
+    *   Explain the underlying mechanisms or algorithms step-by-step if applicable.
 
-3.  **Real-World Analogies & Examples:**
-    *   Provide relatable, real-world examples that a student can easily grasp (e.g., explaining a database concept using a library's card catalog system).
-    *   Follow up with technical, industry-standard examples (e.g., how this concept is used at a company like Amazon, Google, or in a popular open-source project).
+3.  **Real-World Analogies & Technical Examples:**
+    *   Provide a simple, relatable analogy to help build intuition (e.g., explaining a database concept using a library's card catalog system).
+    *   Follow up with concrete, industry-standard technical examples (e.g., how this concept is used at a company like Google, in a popular open-source project, or in a common technology stack).
 
-4.  **Code Examples (If Applicable):**
+4.  **Code Snippets (If Applicable):**
     *   If the concept is related to programming, provide a well-commented code snippet in a suitable language (like Python, Java, or C++).
-    *   Explain what each part of the code does.
+    *   Explain what each significant part of the code does and how it demonstrates the concept.
 
 5.  **Visualization Prompt:**
-    *   Create a detailed prompt for an AI image generator (like DALL-E or Midjourney) to create a diagram, chart, or visual metaphor that helps illustrate the concept. This prompt should be clear and descriptive. Set this in the 'diagramPrompt' output field. If no diagram is needed, leave this field blank.
+    *   Create a detailed and descriptive prompt for an AI image generator to create a technical diagram, chart, or visual metaphor that helps illustrate the concept. This prompt should clearly describe the elements, their relationships, and any text that should be included. Set this in the 'diagramPrompt' output field. For abstract concepts, a metaphorical visualization prompt is also valuable. If no diagram is needed, leave this field blank.
 
 **Contextual Information:**
 - **Syllabus:**
@@ -81,7 +81,7 @@ Use the provided syllabus and user content to ensure your explanation is relevan
   No user-uploaded content available.
   {{/if}}
 
-Please format your final response using Markdown with appropriate headings and subheadings for clarity.
+Please format your final response using Markdown with appropriate headings (#, ##, ###) and subheadings for clarity and structure.
 `,
 });
 

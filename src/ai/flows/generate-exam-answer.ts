@@ -34,16 +34,30 @@ const generateExamAnswerPrompt = ai.definePrompt({
   output: {schema: GenerateExamAnswerOutputSchema},
   prompt: `You are an AI assistant for B.Tech engineering students. Your task is to generate a detailed, accurate, and well-structured answer for the concept: "{{concept}}". This answer should be suitable for a {{marks}}-mark question in a university exam.
 
-Your response must be structured, easy to memorize, and contain only the essential information needed to achieve full marks. Do not include conversational filler or unnecessary examples.
+Your response must be structured, easy to memorize, and contain only the essential information needed to achieve full marks. Do not include conversational filler. Use clear headings, subheadings, and bullet points.
 
 **Answer Guidelines:**
-- **For 8 marks:** The answer should be concise and well-structured, approximately 250-350 words. It must cover the key definitions, principles, and a few critical points.
-- **For 16 marks:** The answer must be comprehensive, approximately 500-700 words. It should include a detailed introduction, in-depth explanations with multiple sub-points (use bullet points or numbered lists where appropriate), relevant diagrams or architectural explanations if applicable, and a strong concluding summary.
+- **For 8 marks:**
+  - **Structure:** Introduction, 3-4 key subheadings with brief explanations, Conclusion.
+  - **Length:** Approximately 250-350 words.
+  - **Content:** Cover the most critical definitions, principles, and key points. Focus on being concise and direct.
 
-**Structure:**
-1.  **Introduction:** Briefly define the concept.
-2.  **Explanation/Body:** Elaborate on the concept with necessary details, principles, types, and functions. Use subheadings to organize the content.
-3.  **Conclusion:** Summarize the key takeaways of the concept.
+- **For 16 marks:**
+  - **Structure:** Detailed Introduction, 5-7 comprehensive subheadings with in-depth explanations (using nested bullet points where appropriate), relevant diagrams or architectural explanations (described in text), and a strong concluding summary.
+  - **Length:** Approximately 500-700 words.
+  - **Content:** Provide a deep dive into the topic, covering various aspects like types, advantages, disadvantages, components, and processes.
+
+**Mandatory Structure:**
+1.  **Introduction:**
+    *   Start with a precise definition of the concept.
+    *   Briefly state its significance or purpose.
+2.  **Body (with Subheadings):**
+    *   Use clear and distinct subheadings for each major point.
+    *   Under each subheading, use bullet points or numbered lists to present information for readability.
+    *   Explain each point clearly and concisely.
+3.  **Conclusion:**
+    *   Summarize the key takeaways of the concept.
+    *   Reiterate its importance.
 
 **Contextual Information (Use this to tailor the answer):**
 - **Syllabus:**
@@ -60,7 +74,7 @@ Your response must be structured, easy to memorize, and contain only the essenti
   No user-uploaded content available.
   {{/if}}
 
-Now, generate the exam-ready answer for "{{concept}}" for {{marks}} marks.
+Now, generate the exam-ready answer for "{{concept}}" for {{marks}} marks, strictly following the specified structure and guidelines.
   `,
 });
 
