@@ -127,10 +127,6 @@ const SidebarProvider = React.forwardRef<
       return () => window.removeEventListener("keydown", handleKeyDown)
     }, [toggleSidebar])
     
-    if (!isMounted) {
-      return null;
-    }
-
     // We add a state so that we can do data-state="expanded" or "collapsed".
     // This makes it easier to style the sidebar with Tailwind classes.
     const state = open ? "expanded" : "collapsed"
@@ -147,6 +143,10 @@ const SidebarProvider = React.forwardRef<
       }),
       [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
     )
+
+    if (!isMounted) {
+      return null;
+    }
 
     return (
       <SidebarContext.Provider value={contextValue}>
@@ -238,6 +238,9 @@ const Sidebar = React.forwardRef<
             "peer hidden md:flex flex-col h-screen",
             "group-data-[collapsible=icon]:w-[--sidebar-width-icon]",
             "w-[--sidebar-width]",
+            "transition-[width]",
+            "group-data-[side=left]:[--sidebar-offset-left:--sidebar-width] group-data-[side=right]:[--sidebar-offset-right:--sidebar-width]",
+            "group-data-[side=left][data-collapsible=icon]:[--sidebar-offset-left:--sidebar-width-icon] group-data-[side=right][data-collapsible=icon]:[--sidebar-offset-right:--sidebar-width-icon]",
             className,
         )}
         data-state={state}
@@ -323,6 +326,7 @@ const SidebarInset = React.forwardRef<
       ref={ref}
       className={cn(
         "relative flex min-h-svh flex-1 flex-col bg-background",
+        "group-data-[side=left]:pl-[var(--sidebar-offset-left,0px)] group-data-[side=right]:pr-[var(--sidebar-offset-right,0px)]",
         className
       )}
       {...props}
