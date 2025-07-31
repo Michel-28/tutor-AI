@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
     ],
   },
    webpack: (config, { isServer }) => {
-    // Exclude pdf-parse from client-side bundle
+    // Exclude pdf-parse from client-side bundle, and treat it as external on server
     if (!isServer) {
       config.externals.push('pdf-parse');
     }
