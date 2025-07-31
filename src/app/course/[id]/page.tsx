@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import {
@@ -122,6 +122,7 @@ export default function CoursePage() {
   const [viewMode, setViewMode] = useState<ViewMode>("content");
   const [concept, setConcept] = useState("");
   const [marks, setMarks] = useState<"8" | "16">("8");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
 
   const courseId = typeof params.id === "string" ? params.id : "";
@@ -340,6 +341,33 @@ export default function CoursePage() {
       setIsChatting(false);
     }
   };
+  
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = e.target?.result as string;
+        handleContentChange(selectedContentCategory, text);
+        toast({ title: "File content loaded successfully!" });
+      };
+      reader.onerror = () => {
+        toast({
+          variant: "destructive",
+          title: "File Error",
+          description: "Could not read the file.",
+        });
+      }
+      reader.readAsText(file);
+    }
+    // Reset file input
+    event.target.value = '';
+  };
+
+  const triggerFileUpload = () => {
+    fileInputRef.current?.click();
+  };
+
 
   const handleViewModeChange = (mode: ViewMode) => {
     setAiResult(null);
@@ -410,9 +438,10 @@ export default function CoursePage() {
                 }
               />
               <div className="flex justify-end gap-2">
-                <Button variant="outline">
+                <Input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".txt,.md,.text" />
+                <Button variant="outline" onClick={triggerFileUpload}>
                   <Upload className="mr-2 h-4 w-4" />
-                  Upload PDF
+                  Upload Text File
                 </Button>
                 <Button onClick={() => toast({ title: "Content Saved!"})}>Save Content</Button>
               </div>

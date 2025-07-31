@@ -32,28 +32,35 @@ const generateExamAnswerPrompt = ai.definePrompt({
   name: 'generateExamAnswerPrompt',
   input: {schema: GenerateExamAnswerInputSchema},
   output: {schema: GenerateExamAnswerOutputSchema},
-  prompt: `You are an AI assistant for B.Tech students. Generate an answer for "{{concept}}" suitable for writing in an {{marks}}-mark exam. Keep it concise, to the point, with no extra examples. Use a structured format: Introduction, Explanation, Conclusion. Output only what the student should memorize for exams.
+  prompt: `You are an AI assistant for B.Tech engineering students. Your task is to generate a detailed, accurate, and well-structured answer for the concept: "{{concept}}". This answer should be suitable for a {{marks}}-mark question in a university exam.
 
-  The generated answer should be:
-  - of appropriate length for the specified marks.
-  - structured for easy memorization with an introduction, body, and conclusion.
-  - avoid unnecessary details or examples.
+Your response must be structured, easy to memorize, and contain only the essential information needed to achieve full marks. Do not include conversational filler or unnecessary examples.
 
-  Here is syllabus content that may be helpful:
+**Answer Guidelines:**
+- **For 8 marks:** The answer should be concise and well-structured, approximately 250-350 words. It must cover the key definitions, principles, and a few critical points.
+- **For 16 marks:** The answer must be comprehensive, approximately 500-700 words. It should include a detailed introduction, in-depth explanations with multiple sub-points (use bullet points or numbered lists where appropriate), relevant diagrams or architectural explanations if applicable, and a strong concluding summary.
+
+**Structure:**
+1.  **Introduction:** Briefly define the concept.
+2.  **Explanation/Body:** Elaborate on the concept with necessary details, principles, types, and functions. Use subheadings to organize the content.
+3.  **Conclusion:** Summarize the key takeaways of the concept.
+
+**Contextual Information (Use this to tailor the answer):**
+- **Syllabus:**
   {{#if syllabus}}
   {{{syllabus}}}
   {{else}}
-  There is no syllabus available.
+  No syllabus provided.
   {{/if}}
 
-  Here is uploaded content that may be helpful:
+- **Uploaded Content:**
   {{#if uploadedContent}}
   {{{uploadedContent}}}
   {{else}}
-  There is no uploaded content available.
+  No user-uploaded content available.
   {{/if}}
 
-  Generate the exam-ready answer for {{marks}} marks:
+Now, generate the exam-ready answer for "{{concept}}" for {{marks}} marks.
   `,
 });
 

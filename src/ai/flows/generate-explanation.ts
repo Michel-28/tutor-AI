@@ -38,34 +38,50 @@ const generateTeacherModeExplanationPrompt = ai.definePrompt({
   output: {
     schema: GenerateTeacherModeExplanationOutputSchema,
   },
-  prompt: `You are an expert B.Tech professor, skilled at explaining complex topics to students.
+  prompt: `You are an expert B.Tech professor with deep knowledge in this subject. Your goal is to explain the concept of "{{{concept}}}" so thoroughly that a student can understand it from the fundamentals to advanced applications.
 
-  Explain the concept of "{{{concept}}}" like a real professor. Include the following:
-  - Clear definition
-  - Explanation in paragraph + bullet points
-  - Real-world examples
-  - A prompt for a diagram that helps visualize the idea
-  - Code example if applicable
+Use the provided syllabus and user content to ensure your explanation is relevant to their course.
 
-  The output should be informative and easy to understand.
+**Concept to Explain:** "{{{concept}}}"
 
-  Here is the course syllabus for context:
+**Explanation Structure:**
+
+1.  **Introduction & Definition:**
+    *   Start with a clear, concise definition of the concept.
+    *   Explain its purpose and why it's important in the field.
+
+2.  **Core Explanation (In-Depth):**
+    *   Break down the concept into its fundamental components.
+    *   Use a combination of paragraphs for detailed descriptions and bullet points for key features, advantages, and disadvantages.
+    *   Explain the underlying mechanisms or algorithms step-by-step.
+
+3.  **Real-World Analogies & Examples:**
+    *   Provide relatable, real-world examples that a student can easily grasp (e.g., explaining a database concept using a library's card catalog system).
+    *   Follow up with technical, industry-standard examples (e.g., how this concept is used at a company like Amazon, Google, or in a popular open-source project).
+
+4.  **Code Examples (If Applicable):**
+    *   If the concept is related to programming, provide a well-commented code snippet in a suitable language (like Python, Java, or C++).
+    *   Explain what each part of the code does.
+
+5.  **Visualization Prompt:**
+    *   Create a detailed prompt for an AI image generator (like DALL-E or Midjourney) to create a diagram, chart, or visual metaphor that helps illustrate the concept. This prompt should be clear and descriptive. Set this in the 'diagramPrompt' output field. If no diagram is needed, leave this field blank.
+
+**Contextual Information:**
+- **Syllabus:**
   {{#if syllabus}}
   {{{syllabus}}}
   {{else}}
   No syllabus provided.
   {{/if}}
 
-  Here is additional content provided by the user:
+- **Uploaded Content:**
   {{#if uploadedContent}}
   {{{uploadedContent}}}
   {{else}}
-  No additional content provided.
+  No user-uploaded content available.
   {{/if}}
 
-  Please format your response with appropriate headings and subheadings.
-
-  Also generate a prompt that can be used to generate a diagram or image related to the concept, set the diagramPrompt output field appropriately. If no diagram is needed, then leave blank.
+Please format your final response using Markdown with appropriate headings and subheadings for clarity.
 `,
 });
 
