@@ -12,8 +12,10 @@ import {
   History,
   Home,
   Lightbulb,
+  Moon,
   PlusCircle,
   Sparkles,
+  Sun,
   Upload,
   User,
 } from "lucide-react";
@@ -62,6 +64,7 @@ import type { Course, ContentCategory } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "./ui/scroll-area";
+import { useTheme } from "next-themes";
 
 import { generateTeacherModeExplanation } from "@/ai/flows/generate-explanation";
 import { generateExamAnswer } from "@/ai/flows/generate-exam-answer";
@@ -98,6 +101,7 @@ export function TutorAiDashboard() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
   const [isChatting, setIsChatting] = useState(false);
+  const { setTheme, theme } = useTheme();
   
 
   const selectedCourse = useMemo(
@@ -349,7 +353,18 @@ export function TutorAiDashboard() {
             </SidebarMenu>
           </SidebarContent>
           <SidebarFooter>
-            <UserNav user={user} />
+             <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              >
+                <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+                <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+                <span className="sr-only">Toggle theme</span>
+              </Button>
+              <UserNav user={user} />
+            </div>
           </SidebarFooter>
         </Sidebar>
 
@@ -496,13 +511,13 @@ export function TutorAiDashboard() {
         <Popover open={isChatbotOpen} onOpenChange={setIsChatbotOpen}>
           <PopoverTrigger asChild>
             <Button
-              className="fixed bottom-4 left-4 z-50 h-16 w-16 rounded-full shadow-lg"
+              className="fixed bottom-4 right-4 z-50 h-16 w-16 rounded-full shadow-lg"
               size="icon"
             >
               <BotMessageSquare className="h-8 w-8" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-80 h-[500px] flex flex-col mr-4" side="top" align="start">
+          <PopoverContent className="w-80 h-[500px] flex flex-col mr-4" side="top" align="end">
             <div className="flex-shrink-0 p-4 border-b">
                 <h4 className="font-medium text-center">AI Assistant</h4>
                 <p className="text-sm text-muted-foreground text-center">Ask me anything about your course!</p>
