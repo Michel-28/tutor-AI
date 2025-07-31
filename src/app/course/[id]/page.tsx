@@ -68,6 +68,7 @@ import {
   SidebarMenuButton,
   SidebarProvider,
   SidebarTrigger,
+  SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { useCourses } from "@/hooks/use-courses";
 import {
@@ -94,6 +95,8 @@ type ChatMessage = {
   content: string;
 };
 
+type ViewMode = "content" | "teacher" | "exam" | "questions";
+
 export default function CoursePage() {
   const router = useRouter();
   const params = useParams();
@@ -113,6 +116,9 @@ export default function CoursePage() {
   const [isEditingDetails, setIsEditingDetails] = useState(false);
   const [editedCourseName, setEditedCourseName] = useState("");
   const [editedCourseCode, setEditedCourseCode] = useState("");
+  const [viewMode, setViewMode] = useState<ViewMode>("content");
+  const [concept, setConcept] = useState("");
+  const [marks, setMarks] = useState<"8" | "16">("8");
 
 
   const courseId = typeof params.id === "string" ? params.id : "";
@@ -183,8 +189,6 @@ export default function CoursePage() {
 
   const handleTeacherMode = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const concept = formData.get("concept") as string;
     if (!concept) return;
 
     setIsGenerating(true);
@@ -218,9 +222,6 @@ export default function CoursePage() {
 
   const handleExamMode = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const concept = formData.get("concept") as string;
-    const marks = formData.get("marks") as "8" | "16";
     if (!concept || !marks) return;
 
     setIsGenerating(true);
@@ -250,6 +251,7 @@ export default function CoursePage() {
     if (!selectedCourse) return;
     setIsGenerating(true);
     setAiResult(null);
+    setViewMode("questions");
     try {
       const { syllabus, assignments } = selectedCourse.content;
       const result = await generateImportantQuestions({
@@ -335,6 +337,15 @@ export default function CoursePage() {
       setIsChatting(false);
     }
   };
+
+  const handleViewModeChange = (mode: ViewMode) => {
+    setAiResult(null);
+    setConcept("");
+    setViewMode(mode);
+    if (mode === "questions") {
+        handleImportantQuestions();
+    }
+  }
   
   if (isLoading) {
     return (
@@ -365,6 +376,165 @@ export default function CoursePage() {
 
   const content = selectedCourse.content[selectedContentCategory];
 
+  const renderContent = () => {
+    if (viewMode === 'content') {
+      return (
+        <Card className="flex-1">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5" />
+              <span>
+                {selectedContentCategory.charAt(0).toUpperCase() +
+                  selectedContentCategory.slice(1)}
+              </span>
+            </CardTitle>
+            <CardDescription>
+              Upload or paste your course content here. The AI will use
+              this material to teach you.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col gap-4">
+              <Textarea
+                placeholder={`Paste your ${selectedContentCategory} here...`}
+                className="min-h-[60vh] font-code text-sm"
+                value={content}
+                onChange={(e) =>
+                  handleContentChange(
+                    selectedContentCategory,
+                    e.target.value
+                  )
+                }
+              />
+              <div className="flex justify-end gap-2">
+                <Button variant="outline">
+                  <Upload className="mr-2 h-4 w-4" />
+                  Upload PDF
+                </Button>
+                <Button onClick={() => toast({ title: "Content Saved!"})}>Save Content</Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      );
+    }
+
+    if (viewMode === 'teacher' || viewMode === 'exam' || viewMode === 'questions') {
+      return (
+        <div className="flex-1 space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="capitalize">{viewMode} Mode</CardTitle>
+              <CardDescription>
+                {
+                  {
+                    teacher: "Get a detailed explanation of any concept, just like a professor would teach.",
+                    exam: "Generate exam-ready answers, structured for easy memorization.",
+                    questions: "Here are some potential questions based on your course materials."
+                  }[viewMode]
+                }
+              </CardDescription>
+            </CardHeader>
+            {viewMode !== 'questions' && (
+              <CardContent>
+                <form onSubmit={viewMode === 'teacher' ? handleTeacherMode : handleExamMode} className="space-y-4">
+                   <div className="space-y-2">
+                      <Label htmlFor="concept">Concept</Label>
+                      <Input
+                        id="concept"
+                        name="concept"
+                        placeholder="e.g., 'Normalization in DBMS'"
+                        disabled={isGenerating}
+                        value={concept}
+                        onChange={(e) => setConcept(e.target.value)}
+                      />
+                    </div>
+
+                    {viewMode === 'exam' && (
+                       <div className="space-y-2">
+                        <Label>Marks</Label>
+                        <RadioGroup
+                          value={marks}
+                          onValueChange={(value: "8" | "16") => setMarks(value)}
+                          className="flex gap-4"
+                          name="marks"
+                        >
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="8" id="r1" disabled={isGenerating} />
+                            <Label htmlFor="r1">8 Marks</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="16" id="r2" disabled={isGenerating} />
+                            <Label htmlFor="r2">16 Marks</Label>
+                          </div>
+                        </RadioGroup>
+                      </div>
+                    )}
+
+                    <Button type="submit" disabled={isGenerating}>
+                        {isGenerating ? "Generating..." : "Generate"}
+                    </Button>
+                </form>
+              </CardContent>
+            )}
+          </Card>
+           {isGenerating && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Generating...</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-1/2" />
+              </CardContent>
+            </Card>
+          )}
+          {aiResult && (
+            <Card className="max-h-[60vh] overflow-y-auto">
+              <CardHeader>
+                <CardTitle className="capitalize">
+                  {aiResult.type} Result
+                </CardTitle>
+                {aiResult.diagramPrompt && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    onClick={() =>
+                      handleGenerateVisualization(aiResult.diagramPrompt)
+                    }
+                    disabled={isVisualizing}
+                  >
+                    <BrainCircuit className="mr-2 h-4 w-4" />
+                    {isVisualizing
+                      ? "Generating..."
+                      : "Generate Visualization"}
+                  </Button>
+                )}
+              </CardHeader>
+              <CardContent>
+                {aiResult.imageUrl && (
+                  <div className="mb-4">
+                    <Image
+                      src={aiResult.imageUrl}
+                      alt="Generated visualization"
+                      width={512}
+                      height={512}
+                      className="rounded-lg"
+                    />
+                  </div>
+                )}
+                <MarkdownRenderer content={aiResult.content} />
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )
+    }
+  }
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -381,32 +551,71 @@ export default function CoursePage() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton onClick={() => router.push('/')} tooltip="New Course">
+                <SidebarMenuButton onClick={() => setIsAddCourseOpen(true)} tooltip="New Course">
                   <PlusCircle />
                   <span>New Course</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
+            
+            <SidebarSeparator/>
 
             <div className="mt-4 mb-2 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-               {selectedCourse.name}
+               Content
             </div>
-
             <SidebarMenu>
-               {(Object.keys(selectedCourse.content) as ContentCategory[]).map(
-                (cat) => (
-                  <SidebarMenuItem key={cat}>
-                    <SidebarMenuButton
-                      onClick={() => setSelectedContentCategory(cat)}
-                      isActive={selectedContentCategory === cat}
-                      tooltip={cat.charAt(0).toUpperCase() + cat.slice(1)}
-                    >
-                      <FileText/>
-                      <span>{cat.charAt(0).toUpperCase() + cat.slice(1)}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )
-              )}
+              <SidebarMenuItem>
+                <SidebarMenuButton onClick={() => setViewMode('content')} isActive={viewMode === 'content'}>
+                  <Book />
+                  <span>Edit Content</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+
+             {viewMode === 'content' && (
+                <SidebarMenu>
+                  {(Object.keys(selectedCourse.content) as ContentCategory[]).map(
+                    (cat) => (
+                      <SidebarMenuItem key={cat}>
+                        <SidebarMenuButton
+                          onClick={() => setSelectedContentCategory(cat)}
+                          isActive={selectedContentCategory === cat}
+                          tooltip={cat.charAt(0).toUpperCase() + cat.slice(1)}
+                          className="ml-4 h-8"
+                        >
+                          <FileText/>
+                          <span>{cat.charAt(0).toUpperCase() + cat.slice(1)}</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    )
+                  )}
+                </SidebarMenu>
+            )}
+
+            <SidebarSeparator/>
+
+             <div className="mt-4 mb-2 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+               AI Modes
+            </div>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton onClick={() => handleViewModeChange('teacher')} isActive={viewMode === 'teacher'}>
+                  <GraduationCap />
+                  <span>Teacher Mode</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton onClick={() => handleViewModeChange('exam')} isActive={viewMode === 'exam'}>
+                  <Sparkles />
+                  <span>Exam Mode</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton onClick={() => handleViewModeChange('questions')} isActive={viewMode === 'questions'}>
+                  <Lightbulb />
+                  <span>Important Qs</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarContent>
           <SidebarFooter>
@@ -484,206 +693,7 @@ export default function CoursePage() {
             </AlertDialog>
           </header>
           <main className="flex flex-1 flex-col gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:flex-row">
-            <div className="flex-1 lg:max-w-xl xl:max-w-2xl">
-              <Card className="flex-1">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <FileText className="h-5 w-5" />
-                    <span>
-                      {selectedContentCategory.charAt(0).toUpperCase() +
-                        selectedContentCategory.slice(1)}
-                    </span>
-                  </CardTitle>
-                  <CardDescription>
-                    Upload or paste your course content here. The AI will use
-                    this material to teach you.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex flex-col gap-4">
-                    <Textarea
-                      placeholder={`Paste your ${selectedContentCategory} here...`}
-                      className="min-h-[200px] font-code text-sm"
-                      value={content}
-                      onChange={(e) =>
-                        handleContentChange(
-                          selectedContentCategory,
-                          e.target.value
-                        )
-                      }
-                    />
-                    <div className="flex justify-end gap-2">
-                      <Button variant="outline">
-                        <Upload className="mr-2 h-4 w-4" />
-                        Upload PDF
-                      </Button>
-                      <Button onClick={() => toast({ title: "Content Saved!"})}>Save Content</Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-            <div className="flex-1">
-              <Tabs defaultValue="teacher" className="w-full">
-                <div className="flex items-center justify-between">
-                  <TabsList>
-                    <TabsTrigger value="teacher">
-                      <GraduationCap className="mr-2 h-4 w-4" />
-                      Teacher Mode
-                    </TabsTrigger>
-                    <TabsTrigger value="exam">
-                      <Sparkles className="mr-2 h-4 w-4" />
-                      Exam Mode
-                    </TabsTrigger>
-                    <TabsTrigger
-                      value="questions"
-                      onClick={handleImportantQuestions}
-                    >
-                      <Lightbulb className="mr-2 h-4 w-4" />
-                      Important Qs
-                    </TabsTrigger>
-                  </TabsList>
-                </div>
-                <TabsContent value="teacher" className="mt-4">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Teacher Mode</CardTitle>
-                      <CardDescription>
-                        Get a detailed explanation of any concept, just like a
-                        professor would teach.
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <form onSubmit={handleTeacherMode}>
-                        <div className="space-y-4">
-                          <div className="space-y-2">
-                            <Label htmlFor="concept-teacher">Concept</Label>
-                            <Input
-                              id="concept-teacher"
-                              name="concept"
-                              placeholder="e.g., 'Normalization in DBMS'"
-                              disabled={isGenerating}
-                            />
-                          </div>
-                          <Button type="submit" disabled={isGenerating}>
-                            {isGenerating ? "Generating..." : "Explain Concept"}
-                          </Button>
-                        </div>
-                      </form>
-                    </CardContent>
-                  </Card>
-                </TabsContent>
-                <TabsContent value="exam" className="mt-4">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Exam Mode</CardTitle>
-                      <CardDescription>
-                        Generate exam-ready answers, structured for easy
-                        memorization.
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <form onSubmit={handleExamMode}>
-                        <div className="space-y-4">
-                          <div className="space-y-2">
-                            <Label htmlFor="concept-exam">Concept</Label>
-                            <Input
-                              id="concept-exam"
-                              name="concept"
-                              placeholder="e.g., 'What is a deadlock?'"
-                              disabled={isGenerating}
-                            />
-                          </div>
-                          <div className="space-y-2">
-                            <Label>Marks</Label>
-                            <RadioGroup
-                              defaultValue="8"
-                              className="flex gap-4"
-                              name="marks"
-                            >
-                              <div className="flex items-center space-x-2">
-                                <RadioGroupItem
-                                  value="8"
-                                  id="r1"
-                                  disabled={isGenerating}
-                                />
-                                <Label htmlFor="r1">8 Marks</Label>
-                              </div>
-                              <div className="flex items-center space-x-2">
-                                <RadioGroupItem
-                                  value="16"
-                                  id="r2"
-                                  disabled={isGenerating}
-                                />
-                                <Label htmlFor="r2">16 Marks</Label>
-                              </div>
-                            </RadioGroup>
-                          </div>
-                          <Button type="submit" disabled={isGenerating}>
-                            {isGenerating ? "Generating..." : "Generate Answer"}
-                          </Button>
-                        </div>
-                      </form>
-                    </CardContent>
-                  </Card>
-                </TabsContent>
-              </Tabs>
-
-              <div className="mt-4">
-                {isGenerating && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Generating...</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <Skeleton className="h-4 w-3/4" />
-                      <Skeleton className="h-4 w-full" />
-                      <Skeleton className="h-4 w-full" />
-                      <Skeleton className="h-4 w-1/2" />
-                    </CardContent>
-                  </Card>
-                )}
-                {aiResult && (
-                  <Card className="max-h-[60vh] overflow-y-auto">
-                    <CardHeader>
-                      <CardTitle className="capitalize">
-                        {aiResult.type} Result
-                      </CardTitle>
-                      {aiResult.diagramPrompt && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="mt-2"
-                          onClick={() =>
-                            handleGenerateVisualization(aiResult.diagramPrompt)
-                          }
-                          disabled={isVisualizing}
-                        >
-                          <BrainCircuit className="mr-2 h-4 w-4" />
-                          {isVisualizing
-                            ? "Generating..."
-                            : "Generate Visualization"}
-                        </Button>
-                      )}
-                    </CardHeader>
-                    <CardContent>
-                      {aiResult.imageUrl && (
-                        <div className="mb-4">
-                          <Image
-                            src={aiResult.imageUrl}
-                            alt="Generated visualization"
-                            width={512}
-                            height={512}
-                            className="rounded-lg"
-                          />
-                        </div>
-                      )}
-                      <MarkdownRenderer content={aiResult.content} />
-                    </CardContent>
-                  </Card>
-                )}
-              </div>
-            </div>
+            {renderContent()}
           </main>
         </SidebarInset>
         <Popover open={isChatbotOpen} onOpenChange={setIsChatbotOpen}>
