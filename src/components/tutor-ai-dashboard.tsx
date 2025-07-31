@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   Book,
   BotMessageSquare,
@@ -81,11 +82,15 @@ type ChatMessage = {
 export function TutorAiDashboard() {
   const { toast } = useToast();
   const [courses, setCourses] = useState<Course[]>(initialCourses);
-  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(
-    initialCourses.length > 0 ? initialCourses[0].id : null
-  );
+  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [selectedContentCategory, setSelectedContentCategory] =
     useState<ContentCategory>("syllabus");
+
+  useEffect(() => {
+    if (initialCourses.length > 0) {
+      setSelectedCourseId(initialCourses[0].id);
+    }
+  }, []);
 
   const [aiResult, setAiResult] = useState<AiResult | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
