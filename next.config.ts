@@ -18,6 +18,13 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+   webpack: (config, { isServer }) => {
+    // Exclude pdf-parse from client-side bundle
+    if (!isServer) {
+      config.externals.push('pdf-parse');
+    }
+    return config;
+  },
 };
 
 export default nextConfig;

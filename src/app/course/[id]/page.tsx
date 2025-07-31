@@ -83,6 +83,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { extractTextFromPDF } from "@/lib/pdf-parser";
 
 
 type AiResult = {
@@ -342,26 +343,38 @@ export default function CoursePage() {
     }
   };
   
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const text = e.target?.result as string;
+      try {
+        let text = "";
+        if (file.type === "application/pdf") {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdfText = await extractTextFromPDF(Buffer.from(arrayBuffer));
+            text = pdfText;
+        } else if (file.type.startsWith("text/")) {
+            text = await file.text();
+        } else {
+            toast({
+                variant: "destructive",
+                title: "Unsupported File Type",
+                description: "Please upload a PDF or a plain text file.",
+            });
+            return;
+        }
         handleContentChange(selectedContentCategory, text);
         toast({ title: "File content loaded successfully!" });
-      };
-      reader.onerror = () => {
-        toast({
+      } catch (error) {
+         toast({
           variant: "destructive",
           title: "File Error",
-          description: "Could not read the file.",
+          description: "Could not read or parse the file.",
         });
+        console.error("File processing error", error)
       }
-      reader.readAsText(file);
     }
     // Reset file input
-    event.target.value = '';
+    if(event.target) event.target.value = '';
   };
 
   const triggerFileUpload = () => {
@@ -438,10 +451,10 @@ export default function CoursePage() {
                 }
               />
               <div className="flex justify-end gap-2">
-                <Input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".txt,.md,.text" />
+                <Input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".txt,.md,.text,.pdf" />
                 <Button variant="outline" onClick={triggerFileUpload}>
                   <Upload className="mr-2 h-4 w-4" />
-                  Upload Text File
+                  Upload File
                 </Button>
                 <Button onClick={() => toast({ title: "Content Saved!"})}>Save Content</Button>
               </div>
