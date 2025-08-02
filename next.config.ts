@@ -1,3 +1,4 @@
+
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
@@ -16,8 +17,24 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'i.ytimg.com',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'books.google.com',
+        port: '',
+        pathname: '/**',
+      },
     ],
   },
+  env: {
+    GOOGLE_BOOKS_API_KEY: 'YOUR_API_KEY_HERE',
+    YOUTUBE_API_KEY: 'YOUR_API_KEY_HERE',
+  }
 };
 
 export default nextConfig;
