@@ -173,6 +173,8 @@ export default function CoursePage() {
 
 
   useEffect(() => {
+    // This is the correct way to set the worker source for pdfjs-dist in a Next.js app.
+    // It points to a stable, public CDN, ensuring the worker script is always available.
     GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.mjs`;
   }, []);
 
@@ -474,26 +476,27 @@ export default function CoursePage() {
   const file = event.target.files?.[0];
   if (!file || !selectedCourse) return;
 
-  try {
-    const arrayBuffer = await file.arrayBuffer();
+  const reader = new FileReader();
+
+  reader.onload = async (e) => {
+    const url = e.target?.result as string;
     let textContent = '';
 
-    if (file.type === 'application/pdf') {
-      const loadingTask = getDocument(new Uint8Array(arrayBuffer));
-      const pdf = await loadingTask.promise;
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const text = await page.getTextContent();
-        textContent += text.items.map((item: any) => item.str).join(' ');
+    try {
+      if (file.type === 'application/pdf') {
+        const arrayBuffer = await file.arrayBuffer();
+        const loadingTask = getDocument(new Uint8Array(arrayBuffer));
+        const pdf = await loadingTask.promise;
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const text = await page.getTextContent();
+          textContent += text.items.map((item: any) => item.str).join(' ');
+        }
+      } else if (file.type.startsWith('text/')) {
+        const arrayBuffer = await file.arrayBuffer();
+        textContent = new TextDecoder().decode(arrayBuffer);
       }
-    } else if (file.type.startsWith('text/')) {
-      textContent = new TextDecoder().decode(arrayBuffer);
-    }
-    // Add other file types like .doc, .docx if needed
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const url = e.target?.result as string;
+      
       const newFile: UploadedFile = {
         name: file.name,
         type: file.type,
@@ -515,20 +518,27 @@ export default function CoursePage() {
         title: "File Uploaded & Saved",
         description: `${file.name} has been added to the "${category}" files.`,
       });
-    };
-    reader.onerror = () => {
-        throw new Error("FileReader error");
-    };
-    reader.readAsDataURL(file);
 
-  } catch (error) {
-    console.error("Error processing file:", error);
+    } catch (error) {
+        console.error("Error processing file:", error);
+        toast({
+          title: "File Read Error",
+          description: "Could not read the content from the uploaded file.",
+          variant: "destructive",
+        });
+    }
+  };
+  
+  reader.onerror = () => {
+    console.error("FileReader error:", reader.error);
     toast({
-      title: "File Read Error",
-      description: "Could not read the content from the uploaded file.",
-      variant: "destructive",
+        title: "File Read Error",
+        description: "Could not read the file.",
+        variant: "destructive",
     });
-  }
+  };
+
+  reader.readAsDataURL(file);
 
   // Reset file input
   if (event.target) {
@@ -1297,5 +1307,7 @@ export default function CoursePage() {
     </SidebarProvider>
   );
 }
+
+    
 
     
