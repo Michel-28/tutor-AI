@@ -1,9 +1,8 @@
+
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { ThemeProvider } from "next-themes";
-import { AppLayout } from '@/components/app-layout';
-import Script from 'next/script';
 
 export const metadata: Metadata = {
   title: 'TutorAI',
@@ -24,7 +23,7 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <AppLayout>{children}</AppLayout>
+          {children}
           <Toaster />
         </ThemeProvider>
       </body>
