@@ -474,20 +474,19 @@ export default function CoursePage() {
   let dataUrl = '';
 
   try {
-    // Read the file as a data URL for saving and viewing.
-    const fileReader = new FileReader();
-    dataUrl = await new Promise<string>((resolve, reject) => {
-      fileReader.onload = (e) => resolve(e.target?.result as string);
-      fileReader.onerror = (e) => reject(fileReader.error);
-      fileReader.readAsDataURL(file);
-    });
-
     const arrayBuffer = await file.arrayBuffer();
+    
+    // Create a data URL for viewing and storing.
+    const blob = new Blob([arrayBuffer], { type: file.type });
+    dataUrl = URL.createObjectURL(blob);
 
-    // Dynamically import pdfjs-dist and its worker
+
+    // Dynamically import pdfjs-dist and set up its worker
     const pdfjs = await import('pdfjs-dist');
-    const pdfjsWorker = await import('pdfjs-dist/build/pdf.worker.mjs');
-    pdfjs.GlobalWorkerOptions.workerSrc = pdfjsWorker;
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+        'pdfjs-dist/build/pdf.worker.min.mjs',
+        import.meta.url,
+    ).toString();
 
     if (file.type === 'application/pdf') {
       const loadingTask = pdfjs.getDocument(arrayBuffer);
@@ -1302,4 +1301,5 @@ export default function CoursePage() {
   );
 }
 
+    
     
