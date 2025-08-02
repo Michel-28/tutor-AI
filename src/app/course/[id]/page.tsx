@@ -159,8 +159,8 @@ export default function CoursePage() {
   );
   
   useEffect(() => {
-    // This is the correct way to set the workerSrc for pdfjs-dist in Next.js
-    GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${getDocument.version}/build/pdf.worker.min.mjs`;
+    // Use the version from package.json to construct the URL.
+    GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@3.4.120/build/pdf.worker.min.mjs`;
   }, []);
 
   useEffect(() => {
@@ -384,7 +384,7 @@ export default function CoursePage() {
             description: "Could not generate the study plan. Please try again.",
         });
     } finally {
-        setIsGenerating(false);
+      setIsGenerating(false);
     }
   };
 
@@ -1211,6 +1211,3 @@ export default function CoursePage() {
     </SidebarProvider>
   );
 }
-
-    
-    
