@@ -76,7 +76,6 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
-  SidebarProvider,
   SidebarTrigger,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
@@ -1211,3 +1210,5 @@ export default function CoursePage() {
     </SidebarProvider>
   );
 }
+
+    
