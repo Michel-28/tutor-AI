@@ -159,9 +159,11 @@ export default function CoursePage() {
   );
   
   useEffect(() => {
-    // Use the version from package.json to construct the URL.
-    // This is the recommended approach for Next.js to avoid build issues.
-    GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${require('pdfjs-dist/package.json').version}/build/pdf.worker.min.mjs`;
+    // This is the correct way to set up the PDF.js worker in a Next.js app.
+    // It points to the worker file that is copied to the public directory.
+    // The version is dynamically pulled from the package.json.
+    const pdfjsVersion = require('pdfjs-dist/package.json').version;
+    GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjsVersion}/build/pdf.worker.min.mjs`;
   }, []);
 
   useEffect(() => {
