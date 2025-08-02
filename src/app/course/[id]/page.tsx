@@ -23,6 +23,9 @@ import {
   Save,
   X,
   CalendarDays,
+  File,
+  Eye,
+  Download,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -40,7 +43,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { user } from "@/lib/placeholder-data";
-import type { Course, ContentCategory } from "@/lib/types";
+import type { Course, ContentCategory, UploadedFile } from "@/lib/types";
 import { MarkdownRenderer } from "@/components/markdown-renderer";
 import { generateTeacherModeExplanation } from "@/ai/flows/generate-explanation";
 import { generateExamAnswer } from "@/ai/flows/generate-exam-answer";
@@ -72,7 +75,6 @@ import {
   SidebarTrigger,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
-import { useCourses } from "@/hooks/use-courses";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -99,7 +101,7 @@ type ChatMessage = {
   content: string;
 };
 
-type ViewMode = "content" | "teacher" | "exam" | "questions" | "studyPlan";
+type ViewMode = "content" | "teacher" | "exam" | "questions" | "studyPlan" | "files";
 
 export default function CoursePage() {
   const router = useRouter();
@@ -123,6 +125,11 @@ export default function CoursePage() {
   const [editedCourseCode, setEditedCourseCode] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("content");
   
+  // File states
+  const [isViewingFile, setIsViewingFile] = useState<UploadedFile | null>(null);
+  const [isDeletingFile, setIsDeletingFile] = useState<UploadedFile | null>(null);
+
+
   // State for Teacher/Exam mode
   const [concept, setConcept] = useState("");
   const [marks, setMarks] = useState<"8" | "16">("8");
@@ -386,51 +393,59 @@ export default function CoursePage() {
     }
   };
   
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      try {
-        let text = "";
-        if (file.type === "application/pdf") {
-            // Dynamically import pdf.js
-            const pdfjsLib = await import('pdfjs-dist/build/pdf');
-            // This is needed to configure the worker
-            pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+    if (!file || !selectedCourse) return;
 
-            const arrayBuffer = await file.arrayBuffer();
-            const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
-            let fullText = "";
-            for (let i = 1; i <= pdf.numPages; i++) {
-                const page = await pdf.getPage(i);
-                const textContent = await page.getTextContent();
-                fullText += textContent.items.map(item => (item as any).str).join(" ");
-            }
-            text = fullText;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const url = e.target?.result as string;
+      const newFile: UploadedFile = {
+        name: file.name,
+        type: file.type,
+        url: url,
+      };
 
-        } else if (file.type.startsWith("text/")) {
-            text = await file.text();
-        } else {
-            toast({
-                variant: "destructive",
-                title: "Unsupported File Type",
-                description: "Please upload a PDF or a plain text file.",
-            });
-            return;
-        }
-        handleContentChange(selectedContentCategory, text);
-        toast({ title: "File content loaded successfully!" });
-      } catch (error) {
-         toast({
-          variant: "destructive",
-          title: "File Error",
-          description: "Could not read or parse the file.",
-        });
-        console.error("File processing error", error)
-      }
-    }
+      const newCourses = courses.map((course) =>
+        course.id === courseId
+          ? { ...course, uploadedFiles: [...(course.uploadedFiles || []), newFile] }
+          : course
+      );
+      setCourses(newCourses);
+
+      toast({
+        title: "File Uploaded",
+        description: `${file.name} has been added to this course.`,
+      });
+    };
+    reader.readAsDataURL(file);
+
     // Reset file input
-    if(event.target) event.target.value = '';
+    if (event.target) event.target.value = '';
   };
+  
+    const handleDeleteFile = (fileToDelete: UploadedFile) => {
+    if (!selectedCourse) return;
+
+    const newCourses = courses.map((course) =>
+      course.id === courseId
+        ? {
+            ...course,
+            uploadedFiles: (course.uploadedFiles || []).filter(
+              (file) => file.url !== fileToDelete.url
+            ),
+          }
+        : course
+    );
+    setCourses(newCourses);
+    setIsDeletingFile(null);
+    toast({
+      title: "File Deleted",
+      description: `${fileToDelete.name} has been removed.`,
+      variant: "destructive",
+    });
+  };
+
 
   const triggerFileUpload = () => {
     fileInputRef.current?.click();
@@ -506,17 +521,74 @@ export default function CoursePage() {
                 }
               />
               <div className="flex justify-end gap-2">
-                <Input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".txt,.md,.text,.pdf" />
-                <Button variant="outline" onClick={triggerFileUpload}>
-                  <Upload className="mr-2 h-4 w-4" />
-                  Upload File
-                </Button>
                 <Button onClick={() => toast({ title: "Content Saved!"})}>Save Content</Button>
               </div>
             </div>
           </CardContent>
         </Card>
       );
+    }
+    
+    if (viewMode === 'files') {
+        return (
+          <Card className="flex-1">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <File className="h-5 w-5" />
+                    My Files
+                  </CardTitle>
+                  <CardDescription>
+                    All your uploaded documents for this course.
+                  </CardDescription>
+                </div>
+                <div>
+                  <Input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" />
+                  <Button onClick={triggerFileUpload}>
+                    <Upload className="mr-2 h-4 w-4" />
+                    Upload File
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {selectedCourse.uploadedFiles && selectedCourse.uploadedFiles.length > 0 ? (
+                <div className="space-y-2">
+                  {selectedCourse.uploadedFiles.map((file) => (
+                    <div key={file.url} className="flex items-center justify-between rounded-md border p-3 hover:bg-muted/50">
+                      <div className="flex items-center gap-3">
+                        <FileText className="h-6 w-6 text-primary" />
+                        <span className="font-medium">{file.name}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                         <a href={file.url} download={file.name}>
+                          <Button variant="ghost" size="icon" title="Download">
+                            <Download className="h-5 w-5 text-muted-foreground" />
+                          </Button>
+                        </a>
+                        <Button variant="ghost" size="icon" title="View File" onClick={() => setIsViewingFile(file)}>
+                          <Eye className="h-5 w-5 text-muted-foreground" />
+                        </Button>
+                        <Button variant="ghost" size="icon" title="Delete File" onClick={() => setIsDeletingFile(file)}>
+                          <Trash2 className="h-5 w-5 text-destructive" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center">
+                  <FileText className="mx-auto h-12 w-12 text-muted-foreground" />
+                  <h3 className="mt-4 text-lg font-semibold">No files uploaded yet</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Click "Upload File" to add your first document.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        );
     }
 
     if (viewMode === 'teacher' || viewMode === 'exam' || viewMode === 'questions' || viewMode === 'studyPlan') {
@@ -728,6 +800,12 @@ export default function CoursePage() {
                   <span>Edit Content</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+               <SidebarMenuItem>
+                <SidebarMenuButton onClick={() => handleViewModeChange('files')} isActive={viewMode === 'files'}>
+                  <File />
+                  <span>My Files</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
 
              {viewMode === 'content' && (
@@ -860,6 +938,37 @@ export default function CoursePage() {
             {renderContent()}
           </main>
         </SidebarInset>
+        
+        {/* File Viewer Dialog */}
+        <Dialog open={!!isViewingFile} onOpenChange={(open) => !open && setIsViewingFile(null)}>
+            <DialogContent className="max-w-4xl h-[90vh]">
+                <DialogHeader>
+                    <DialogTitle>{isViewingFile?.name}</DialogTitle>
+                </DialogHeader>
+                <div className="h-full w-full">
+                    {isViewingFile?.url && (
+                        <iframe src={isViewingFile.url} className="h-full w-full border rounded-md" title={isViewingFile.name} />
+                    )}
+                </div>
+            </DialogContent>
+        </Dialog>
+        
+        {/* Delete File Dialog */}
+        <AlertDialog open={!!isDeletingFile} onOpenChange={(open) => !open && setIsDeletingFile(null)}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Delete File</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Are you sure you want to delete "{isDeletingFile?.name}"? This action cannot be undone.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel onClick={() => setIsDeletingFile(null)}>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => isDeletingFile && handleDeleteFile(isDeletingFile)}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
         <Popover open={isChatbotOpen} onOpenChange={setIsChatbotOpen}>
           <PopoverTrigger asChild>
             <Button

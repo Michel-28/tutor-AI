@@ -14,12 +14,20 @@ export type ContentCategory =
   | "semester"
   | "practicals"
   | "assignments";
+  
+export interface UploadedFile {
+  name: string;
+  url: string; // data URI
+  type: string;
+}
+
 
 export interface Course {
   id: string;
-  name: string;
+  name:string;
   subjectCode?: string;
   year: string;
   semester: string;
   content: Record<ContentCategory, string>;
+  uploadedFiles: UploadedFile[];
 }

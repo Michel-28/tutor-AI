@@ -88,6 +88,7 @@ export function TutorAiDashboard() {
         practicals: "",
         assignments: "",
       },
+      uploadedFiles: [],
     };
 
     setCourses([...courses, newCourse]);
