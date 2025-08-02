@@ -56,4 +56,6 @@ export const curatedLinks: CuratedLink[] = [
         title: 'CS50\'s Introduction to Computer Science',
         url: 'https://cs50.harvard.edu/x/2023/',
         description: 'Harvard University\'s introduction to the intellectual enterprises of computer science.',
-        tags: ['computer science', 'cs
+        tags: ['computer science', 'cs'],
+    },
+];
