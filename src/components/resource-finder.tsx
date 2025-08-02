@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from './ui/skeleton';
 import { Badge } from './ui/badge';
 import Image from 'next/image';
+import { useMounted } from '@/hooks/use-mounted';
 
 type StudyKitItem = {
     type: 'book' | 'video' | 'link' | 'pdf';
@@ -30,11 +31,10 @@ export function ResourceFinder() {
   const [isLoading, setIsLoading] = useState(false);
   const [results, setResults] = useState<ResourceResult | null>(null);
   const [studyKit, setStudyKit] = useState<StudyKitItem[]>([]);
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useMounted();
 
 
   useEffect(() => {
-    setIsMounted(true);
     try {
         const savedKit = localStorage.getItem('studyKit');
         if (savedKit) {
@@ -292,3 +292,5 @@ export function ResourceFinder() {
     </div>
   );
 }
+
+    

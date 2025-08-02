@@ -44,6 +44,7 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { useCourses } from "@/hooks/use-courses";
 import { Skeleton } from "./ui/skeleton";
+import { useMounted } from "@/hooks/use-mounted";
 
 // Mapping of course names to icons
 const courseIcons: { [key: string]: React.ElementType } = {
@@ -62,6 +63,7 @@ export function TutorAiDashboard() {
   const [isAddCourseOpen, setIsAddCourseOpen] = useState(false);
   const [newCourseName, setNewCourseName] = useState("");
   const [newCourseCode, setNewCourseCode] = useState("");
+  const isMounted = useMounted();
 
   const handleCourseClick = (courseId: string) => {
     router.push(`/course/${courseId}`);
@@ -145,7 +147,7 @@ export function TutorAiDashboard() {
             Select a course, find resources, or add a new course to get started.
           </p>
         </div>
-        {isLoading ? renderLoading() : (
+        {(isLoading || !isMounted) ? renderLoading() : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               <Card
                 className="group col-span-1 cursor-pointer border-2 border-dashed bg-gradient-to-br from-purple-50 via-blue-50 to-green-50 p-6 transition-all hover:border-primary hover:shadow-lg dark:from-purple-950/50 dark:via-blue-950/50 dark:to-green-950/50"
@@ -242,3 +244,5 @@ export function TutorAiDashboard() {
     </div>
   );
 }
+
+    
