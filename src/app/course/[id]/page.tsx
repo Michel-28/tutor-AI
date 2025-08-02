@@ -476,69 +476,67 @@ export default function CoursePage() {
   const file = event.target.files?.[0];
   if (!file || !selectedCourse) return;
 
-  const reader = new FileReader();
+  const url = URL.createObjectURL(file);
+  let textContent = '';
 
-  reader.onload = async (e) => {
-    const url = e.target?.result as string;
-    let textContent = '';
-
-    try {
-      if (file.type === 'application/pdf') {
-        const arrayBuffer = await file.arrayBuffer();
-        const loadingTask = getDocument(new Uint8Array(arrayBuffer));
-        const pdf = await loadingTask.promise;
-        for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          const text = await page.getTextContent();
-          textContent += text.items.map((item: any) => item.str).join(' ');
-        }
-      } else if (file.type.startsWith('text/')) {
-        const arrayBuffer = await file.arrayBuffer();
-        textContent = new TextDecoder().decode(arrayBuffer);
+  try {
+    if (file.type === 'application/pdf') {
+      const arrayBuffer = await file.arrayBuffer();
+      const loadingTask = getDocument(new Uint8Array(arrayBuffer));
+      const pdf = await loadingTask.promise;
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const text = await page.getTextContent();
+        textContent += text.items.map((item: any) => item.str).join(' ');
       }
-      
-      const newFile: UploadedFile = {
-        name: file.name,
-        type: file.type,
-        url: url,
-        textContent,
-        category,
-      };
+    } else if (file.type.startsWith('text/')) {
+      textContent = await file.text();
+    }
+    
+    // We create a temporary reader to get the Data URL for saving, as Object URL is temporary
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const dataUrl = e.target?.result as string;
 
-      const newCourses = courses.map((course) =>
-        course.id === courseId
-          ? {
-              ...course,
-              uploadedFiles: [...(course.uploadedFiles || []), newFile],
-            }
-          : course
-      );
-      setCourses(newCourses);
-      toast({
-        title: "File Uploaded & Saved",
-        description: `${file.name} has been added to the "${category}" files.`,
-      });
+        const newFile: UploadedFile = {
+            name: file.name,
+            type: file.type,
+            url: dataUrl,
+            textContent,
+            category,
+        };
 
-    } catch (error) {
-        console.error("Error processing file:", error);
+        const newCourses = courses.map((course) =>
+            course.id === courseId
+            ? {
+                ...course,
+                uploadedFiles: [...(course.uploadedFiles || []), newFile],
+                }
+            : course
+        );
+        setCourses(newCourses);
+        toast({
+            title: "File Uploaded & Saved",
+            description: `${file.name} has been added to the "${category}" files.`,
+        });
+    };
+    reader.onerror = () => {
         toast({
           title: "File Read Error",
-          description: "Could not read the content from the uploaded file.",
+          description: "Could not create a saveable version of the file.",
           variant: "destructive",
         });
-    }
-  };
-  
-  reader.onerror = () => {
-    console.error("FileReader error:", reader.error);
-    toast({
-        title: "File Read Error",
-        description: "Could not read the file.",
-        variant: "destructive",
-    });
-  };
+    };
+    reader.readAsDataURL(file);
 
-  reader.readAsDataURL(file);
+  } catch (error) {
+      console.error("Error processing file:", error);
+      toast({
+        title: "File Read Error",
+        description: "Could not read the content from the uploaded file.",
+        variant: "destructive",
+      });
+  }
 
   // Reset file input
   if (event.target) {
@@ -1307,7 +1305,5 @@ export default function CoursePage() {
     </SidebarProvider>
   );
 }
-
-    
 
     
