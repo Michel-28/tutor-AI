@@ -161,8 +161,7 @@ export default function CoursePage() {
   useEffect(() => {
     // This is the correct way to set up the PDF.js worker in a Next.js app.
     // It points to the worker file that is copied to the public directory.
-    // The version is dynamically pulled from the package.json.
-    const pdfjsVersion = require('pdfjs-dist/package.json').version;
+    const pdfjsVersion = '3.11.174'; // Hardcoded version from package.json
     GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjsVersion}/build/pdf.worker.min.mjs`;
   }, []);
 
@@ -462,7 +461,8 @@ export default function CoursePage() {
         const arrayBuffer = await file.arrayBuffer();
         let textContent = '';
         if (file.type === 'application/pdf') {
-            const pdf = await getDocument(arrayBuffer).promise;
+            const loadingTask = getDocument(arrayBuffer);
+            const pdf = await loadingTask.promise;
             let fullText = '';
             for (let i = 1; i <= pdf.numPages; i++) {
                 const page = await pdf.getPage(i);
@@ -492,60 +492,64 @@ export default function CoursePage() {
     if (event.target) event.target.value = '';
   };
   
-    const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file || !selectedCourse) return;
-
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      const url = e.target?.result as string;
+  
+    try {
+      // Step 1: Read file for text extraction first
       let textContent = '';
-
-      try {
-          const arrayBuffer = await file.arrayBuffer();
-          if (file.type === 'application/pdf') {
-              const pdf = await getDocument(arrayBuffer).promise;
-              for (let i = 1; i <= pdf.numPages; i++) {
-                  const page = await pdf.getPage(i);
-                  const text = await page.getTextContent();
-                  textContent += text.items.map(item => ('str' in item ? item.str : '')).join(' ');
-              }
-          } else if (file.type.startsWith('text/')) {
-              textContent = new TextDecoder().decode(arrayBuffer);
-          }
-      } catch (error) {
-          console.error("Error extracting text from file:", error);
-          toast({
-              title: "Content Extraction Failed",
-              description: `Could not extract text from ${file.name}. The file is saved, but AI features may not work on its content.`,
-              variant: "destructive"
-          });
+      const arrayBuffer = await file.arrayBuffer();
+      if (file.type === 'application/pdf') {
+        const loadingTask = getDocument(new Uint8Array(arrayBuffer));
+        const pdf = await loadingTask.promise;
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const text = await page.getTextContent();
+          textContent += text.items.map((item) => ('str' in item ? item.str : '')).join(' ');
+        }
+      } else if (file.type.startsWith('text/')) {
+        textContent = new TextDecoder().decode(arrayBuffer);
       }
-
-
-      const newFile: UploadedFile = {
-        name: file.name,
-        type: file.type,
-        url: url,
-        textContent,
+  
+      // Step 2: Read file again for Data URL for viewing/downloading
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const url = e.target?.result as string;
+  
+        const newFile: UploadedFile = {
+          name: file.name,
+          type: file.type,
+          url: url,
+          textContent,
+        };
+  
+        const newCourses = courses.map((course) =>
+          course.id === courseId
+            ? { ...course, uploadedFiles: [...(course.uploadedFiles || []), newFile] }
+            : course
+        );
+        setCourses(newCourses);
+  
+        toast({
+          title: "File Uploaded",
+          description: `${file.name} has been added to this course.`,
+        });
       };
-
-      const newCourses = courses.map((course) =>
-        course.id === courseId
-          ? { ...course, uploadedFiles: [...(course.uploadedFiles || []), newFile] }
-          : course
-      );
-      setCourses(newCourses);
-
+      reader.readAsDataURL(file);
+  
+    } catch (error) {
+      console.error("Error processing file:", error);
       toast({
-        title: "File Uploaded",
-        description: `${file.name} has been added to this course.`,
+        title: "File Read Error",
+        description: "Could not read the content from the uploaded file.",
+        variant: "destructive",
       });
-    };
-    reader.readAsDataURL(file);
-
+    }
+  
     if (event.target) event.target.value = '';
   };
+  
   
     const handleDeleteFile = (fileToDelete: UploadedFile) => {
     if (!selectedCourse) return;
@@ -1214,5 +1218,7 @@ export default function CoursePage() {
     </SidebarProvider>
   );
 }
+
+    
 
     
