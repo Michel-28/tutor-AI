@@ -22,6 +22,7 @@ import {
   Edit,
   Save,
   X,
+  CalendarDays,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,7 @@ import { generateExamAnswer } from "@/ai/flows/generate-exam-answer";
 import { generateImportantQuestions } from "@/ai/flows/generate-important-questions";
 import { generateVisualization } from "@/ai/flows/generate-visualization";
 import { answerStudentQuestions } from "@/ai/flows/answer-questions";
+import { generateStudyPlan } from "@/ai/flows/generate-study-plan";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Popover,
@@ -87,7 +89,7 @@ import { extractTextFromPDF } from "@/lib/pdf-parser";
 
 
 type AiResult = {
-  type: "explanation" | "answer" | "questions" | "visualization" | "error";
+  type: "explanation" | "answer" | "questions" | "visualization" | "studyPlan" | "error";
   content: string;
   diagramPrompt?: string;
   imageUrl?: string;
@@ -98,7 +100,7 @@ type ChatMessage = {
   content: string;
 };
 
-type ViewMode = "content" | "teacher" | "exam" | "questions";
+type ViewMode = "content" | "teacher" | "exam" | "questions" | "studyPlan";
 
 export default function CoursePage() {
   const router = useRouter();
@@ -121,8 +123,16 @@ export default function CoursePage() {
   const [editedCourseName, setEditedCourseName] = useState("");
   const [editedCourseCode, setEditedCourseCode] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("content");
+  
+  // State for Teacher/Exam mode
   const [concept, setConcept] = useState("");
   const [marks, setMarks] = useState<"8" | "16">("8");
+  
+  // State for Study Plan mode
+  const [planSubjects, setPlanSubjects] = useState("");
+  const [planHours, setPlanHours] = useState("3");
+  const [planDays, setPlanDays] = useState("7");
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
 
@@ -278,6 +288,40 @@ export default function CoursePage() {
       });
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleStudyPlan = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const subjects = planSubjects.split(',').map(s => s.trim()).filter(s => s);
+    if(subjects.length === 0 || !planHours || !planDays) {
+        toast({
+            variant: "destructive",
+            title: "Invalid Input",
+            description: "Please provide subjects, hours per day, and plan duration.",
+        });
+        return;
+    }
+
+    setIsGenerating(true);
+    setAiResult(null);
+    try {
+        const result = await generateStudyPlan({
+            subjects,
+            hoursPerDay: parseInt(planHours),
+            planDurationDays: parseInt(planDays)
+        });
+        setAiResult({ type: "studyPlan", content: result.studyPlan });
+    } catch (error) {
+        console.error(error);
+        setAiResult({ type: "error", content: "Failed to generate study plan." });
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Could not generate the study plan. Please try again.",
+        });
+    } finally {
+        setIsGenerating(false);
     }
   };
 
@@ -464,36 +508,46 @@ export default function CoursePage() {
       );
     }
 
-    if (viewMode === 'teacher' || viewMode === 'exam' || viewMode === 'questions') {
+    if (viewMode === 'teacher' || viewMode === 'exam' || viewMode === 'questions' || viewMode === 'studyPlan') {
+      let formToSubmit;
+      switch (viewMode) {
+        case 'teacher': formToSubmit = handleTeacherMode; break;
+        case 'exam': formToSubmit = handleExamMode; break;
+        case 'studyPlan': formToSubmit = handleStudyPlan; break;
+        default: formToSubmit = (e: React.FormEvent<HTMLFormElement>) => e.preventDefault();
+      }
       return (
         <div className="flex-1 space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="capitalize">{viewMode} Mode</CardTitle>
+              <CardTitle className="capitalize">{viewMode === "studyPlan" ? "Study Plan Generator" : `${viewMode} Mode`}</CardTitle>
               <CardDescription>
                 {
                   {
                     teacher: "Get a detailed explanation of any concept, just like a professor would teach.",
                     exam: "Generate exam-ready answers, structured for easy memorization.",
-                    questions: "Here are some potential questions based on your course materials."
+                    questions: "Here are some potential questions based on your course materials.",
+                    studyPlan: "Generate a personalized study plan based on your subjects and schedule."
                   }[viewMode]
                 }
               </CardDescription>
             </CardHeader>
             {viewMode !== 'questions' && (
               <CardContent>
-                <form onSubmit={viewMode === 'teacher' ? handleTeacherMode : handleExamMode} className="space-y-4">
-                   <div className="space-y-2">
-                      <Label htmlFor="concept">Concept</Label>
-                      <Input
-                        id="concept"
-                        name="concept"
-                        placeholder="e.g., 'Normalization in DBMS'"
-                        disabled={isGenerating}
-                        value={concept}
-                        onChange={(e) => setConcept(e.target.value)}
-                      />
-                    </div>
+                <form onSubmit={formToSubmit} className="space-y-4">
+                   { (viewMode === 'teacher' || viewMode === 'exam') && (
+                     <div className="space-y-2">
+                        <Label htmlFor="concept">Concept</Label>
+                        <Input
+                          id="concept"
+                          name="concept"
+                          placeholder="e.g., 'Normalization in DBMS'"
+                          disabled={isGenerating}
+                          value={concept}
+                          onChange={(e) => setConcept(e.target.value)}
+                        />
+                      </div>
+                   )}
 
                     {viewMode === 'exam' && (
                        <div className="space-y-2">
@@ -514,6 +568,45 @@ export default function CoursePage() {
                           </div>
                         </RadioGroup>
                       </div>
+                    )}
+                    
+                    { viewMode === 'studyPlan' && (
+                        <div className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="plan-subjects">Subjects (comma-separated)</Label>
+                                <Input
+                                id="plan-subjects"
+                                value={planSubjects}
+                                onChange={(e) => setPlanSubjects(e.target.value)}
+                                placeholder="e.g., DBMS, Operating Systems, Computer Networks"
+                                disabled={isGenerating}
+                                />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="plan-hours">Hours per Day</Label>
+                                    <Input
+                                        id="plan-hours"
+                                        type="number"
+                                        value={planHours}
+                                        onChange={(e) => setPlanHours(e.target.value)}
+                                        placeholder="e.g., 3"
+                                        disabled={isGenerating}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="plan-days">Plan Duration (Days)</Label>
+                                    <Input
+                                        id="plan-days"
+                                        type="number"
+                                        value={planDays}
+                                        onChange={(e) => setPlanDays(e.target.value)}
+                                        placeholder="e.g., 7"
+                                        disabled={isGenerating}
+                                    />
+                                </div>
+                            </div>
+                        </div>
                     )}
 
                     <Button type="submit" disabled={isGenerating}>
@@ -540,7 +633,7 @@ export default function CoursePage() {
             <Card className="max-h-[60vh] overflow-y-auto">
               <CardHeader>
                 <CardTitle className="capitalize">
-                  {aiResult.type} Result
+                  {aiResult.type === 'studyPlan' ? 'Your Study Plan' : `${aiResult.type} Result`}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -668,6 +761,12 @@ export default function CoursePage() {
                 <SidebarMenuButton onClick={() => handleViewModeChange('questions')} isActive={viewMode === 'questions'}>
                   <Lightbulb />
                   <span>Important Qs</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+               <SidebarMenuItem>
+                <SidebarMenuButton onClick={() => handleViewModeChange('studyPlan')} isActive={viewMode === 'studyPlan'}>
+                  <CalendarDays />
+                  <span>Study Plan</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>

@@ -6,3 +6,4 @@ import '@/ai/flows/generate-exam-answer.ts';
 import '@/ai/flows/generate-visualization.ts';
 import '@/ai/flows/answer-questions.ts';
 import '@/ai/flows/generate-important-questions.ts';
+import '@/ai/flows/generate-study-plan.ts';
