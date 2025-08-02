@@ -173,10 +173,7 @@ export default function CoursePage() {
 
 
   useEffect(() => {
-    // This is the correct way to set up the PDF.js worker in a Next.js app.
-    // It points to the worker file that is copied to the public directory.
-    const pdfjsVersion = '3.11.174'; // Hardcoded version from package.json
-    GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjsVersion}/build/pdf.worker.min.mjs`;
+    GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.mjs`;
   }, []);
 
   useEffect(() => {
@@ -203,15 +200,24 @@ export default function CoursePage() {
   };
 
   const handleAnalyzeContent = async (category: ContentCategory) => {
-    const contentToAnalyze = selectedCourse?.content[category];
-    if (!contentToAnalyze) {
+    if (!selectedCourse) return;
+
+    const filesToAnalyze = (selectedCourse.uploadedFiles || []).filter(
+        (file) => file.category === category
+    );
+
+    if (filesToAnalyze.length === 0) {
       toast({
         variant: "destructive",
         title: "Nothing to analyze",
-        description: "Please add some content to the textarea first.",
+        description: `Please upload some files to the "${category}" section first.`,
       });
       return;
     }
+
+    const contentToAnalyze = filesToAnalyze
+        .map((file) => file.textContent)
+        .join("\n\n---\n\n");
     
     setIsAnalyzing(category);
     setAnalysisResult(null);
@@ -264,12 +270,6 @@ export default function CoursePage() {
   const getContextForAI = () => {
     if (!selectedCourse) return "";
     let context = "";
-    context += `Syllabus: ${selectedCourse.content.syllabus}\n`;
-    context += `Assignments: ${selectedCourse.content.assignments}\n`;
-    context += `Practicals: ${selectedCourse.content.practicals}\n`;
-    context += `Mid-Term 1 Notes: ${selectedCourse.content.mid1}\n`;
-    context += `Mid-Term 2 Notes: ${selectedCourse.content.mid2}\n`;
-    context += `Semester Notes: ${selectedCourse.content.semester}\n`;
 
     // Also include text from uploaded files
     selectedCourse.uploadedFiles?.forEach(file => {
@@ -347,11 +347,11 @@ export default function CoursePage() {
     setAiResult(null);
     setViewMode("questions");
     try {
-      const { syllabus, assignments } = selectedCourse.content;
+      const context = getContextForAI();
       const result = await generateImportantQuestions({
-        syllabus,
-        assignments,
-        pastPapers: "", // Placeholder for now
+        syllabus: context, // Pass full context for better results
+        assignments: context,
+        pastPapers: context, 
       });
       setAiResult({ type: "questions", content: result.importantQuestions });
     } catch (error) {
@@ -467,121 +467,74 @@ export default function CoursePage() {
     }
   };
   
-  const handleContentFileUpload = async (event: React.ChangeEvent<HTMLInputElement>, category: ContentCategory) => {
-    const file = event.target.files?.[0];
-    if (!file || !selectedCourse) return;
+ const handleFileUpload = async (
+  event: React.ChangeEvent<HTMLInputElement>,
+  category: ContentCategory | 'general'
+) => {
+  const file = event.target.files?.[0];
+  if (!file || !selectedCourse) return;
 
-    try {
-        const arrayBuffer = await file.arrayBuffer();
-        let textContent = '';
-        if (file.type === 'application/pdf') {
-            const loadingTask = getDocument(new Uint8Array(arrayBuffer));
-            const pdf = await loadingTask.promise;
-            let fullText = '';
-            for (let i = 1; i <= pdf.numPages; i++) {
-                const page = await pdf.getPage(i);
-                const text = await page.getTextContent();
-                fullText += text.items.map(item => ('str' in item ? item.str : '')).join(' ');
-            }
-            textContent = fullText;
-        } else {
-            textContent = new TextDecoder().decode(arrayBuffer);
-        }
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    let textContent = '';
 
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            const url = e.target?.result as string;
-
-            const newFile: UploadedFile = {
-              name: file.name,
-              type: file.type,
-              url: url,
-              textContent,
-              category: category,
-            };
-
-            const newCourses = courses.map((course) =>
-              course.id === courseId
-                ? { ...course, uploadedFiles: [...(course.uploadedFiles || []), newFile] }
-                : course
-            );
-            setCourses(newCourses);
-
-            toast({
-                title: "File Uploaded & Saved",
-                description: `${file.name} has been added to this course under "${category}".`
-            });
-        };
-        reader.readAsDataURL(file);
-
-    } catch (error) {
-        console.error("Error parsing file:", error);
-        toast({
-            title: "File Read Error",
-            description: "Could not read the content from the uploaded file.",
-            variant: "destructive"
-        });
-    }
-
-    if (event.target) event.target.value = '';
-  };
-  
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !selectedCourse) return;
-  
-    try {
-      let textContent = '';
-      const arrayBuffer = await file.arrayBuffer();
-      if (file.type === 'application/pdf') {
-        const loadingTask = getDocument(new Uint8Array(arrayBuffer));
-        const pdf = await loadingTask.promise;
-        for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          const text = await page.getTextContent();
-          textContent += text.items.map((item) => ('str' in item ? item.str : '')).join(' ');
-        }
-      } else if (file.type.startsWith('text/')) {
-        textContent = new TextDecoder().decode(arrayBuffer);
+    if (file.type === 'application/pdf') {
+      const loadingTask = getDocument(new Uint8Array(arrayBuffer));
+      const pdf = await loadingTask.promise;
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const text = await page.getTextContent();
+        textContent += text.items.map((item: any) => item.str).join(' ');
       }
-  
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const url = e.target?.result as string;
-  
-        const newFile: UploadedFile = {
-          name: file.name,
-          type: file.type,
-          url: url,
-          textContent,
-          category: 'general'
-        };
-  
-        const newCourses = courses.map((course) =>
-          course.id === courseId
-            ? { ...course, uploadedFiles: [...(course.uploadedFiles || []), newFile] }
-            : course
-        );
-        setCourses(newCourses);
-  
-        toast({
-          title: "File Uploaded",
-          description: `${file.name} has been added to this course.`,
-        });
-      };
-      reader.readAsDataURL(file);
-  
-    } catch (error) {
-      console.error("Error processing file:", error);
-      toast({
-        title: "File Read Error",
-        description: "Could not read the content from the uploaded file.",
-        variant: "destructive",
-      });
+    } else if (file.type.startsWith('text/')) {
+      textContent = new TextDecoder().decode(arrayBuffer);
     }
-  
-    if (event.target) event.target.value = '';
-  };
+    // Add other file types like .doc, .docx if needed
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const url = e.target?.result as string;
+      const newFile: UploadedFile = {
+        name: file.name,
+        type: file.type,
+        url: url,
+        textContent,
+        category,
+      };
+
+      const newCourses = courses.map((course) =>
+        course.id === courseId
+          ? {
+              ...course,
+              uploadedFiles: [...(course.uploadedFiles || []), newFile],
+            }
+          : course
+      );
+      setCourses(newCourses);
+      toast({
+        title: "File Uploaded & Saved",
+        description: `${file.name} has been added to the "${category}" files.`,
+      });
+    };
+    reader.onerror = () => {
+        throw new Error("FileReader error");
+    };
+    reader.readAsDataURL(file);
+
+  } catch (error) {
+    console.error("Error processing file:", error);
+    toast({
+      title: "File Read Error",
+      description: "Could not read the content from the uploaded file.",
+      variant: "destructive",
+    });
+  }
+
+  // Reset file input
+  if (event.target) {
+    event.target.value = '';
+  }
+};
   
   
     const handleDeleteFile = (fileToDelete: UploadedFile) => {
@@ -656,6 +609,10 @@ export default function CoursePage() {
 
   const renderContent = () => {
     if (viewMode === 'content') {
+        const categoryFiles = (selectedCourse.uploadedFiles || []).filter(
+            f => f.category === selectedContentCategory
+        );
+
       return (
         <Card className="flex-1">
           <CardHeader>
@@ -665,19 +622,18 @@ export default function CoursePage() {
                     <FileText className="h-5 w-5" />
                     <span>
                       {selectedContentCategory.charAt(0).toUpperCase() +
-                        selectedContentCategory.slice(1)}
+                        selectedContentCategory.slice(1)} Files
                     </span>
                   </CardTitle>
                   <CardDescription>
-                    Upload or paste your course content here. The AI will use
-                    this material to teach you.
+                    Upload and manage your documents for this category.
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
                     <Input 
                         type="file" 
                         ref={contentFileInputRef} 
-                        onChange={(e) => handleContentFileUpload(e, selectedContentCategory)} 
+                        onChange={(e) => handleFileUpload(e, selectedContentCategory)} 
                         className="hidden"
                         accept=".pdf,.txt,.md"
                     />
@@ -687,7 +643,7 @@ export default function CoursePage() {
                     </Button>
                     <Button 
                         onClick={() => handleAnalyzeContent(selectedContentCategory)} 
-                        disabled={isAnalyzing === selectedContentCategory || !content}
+                        disabled={isAnalyzing === selectedContentCategory || categoryFiles.length === 0}
                     >
                         {isAnalyzing === selectedContentCategory ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
                         Analyze
@@ -700,23 +656,46 @@ export default function CoursePage() {
                 <Card className="mb-4 bg-muted/50">
                     <CardHeader>
                         <CardTitle className="text-lg">Analysis Summary</CardTitle>
+                         <Button variant="ghost" size="icon" className="absolute top-4 right-4 h-6 w-6" onClick={() => setAnalysisResult(null)}><X/></Button>
                     </CardHeader>
                     <CardContent>
                         <MarkdownRenderer content={analysisResult} />
                     </CardContent>
                 </Card>
             )}
-            <Textarea
-              placeholder={`Upload a file or paste your ${selectedContentCategory} here...`}
-              className="min-h-[60vh] font-code text-sm"
-              value={content}
-              onChange={(e) =>
-                handleContentChange(
-                  selectedContentCategory,
-                  e.target.value
-                )
-              }
-            />
+             {categoryFiles.length > 0 ? (
+                <div className="space-y-2">
+                  {categoryFiles.map((file, index) => (
+                    <div key={index} className="flex items-center justify-between rounded-md border p-3 hover:bg-muted/50">
+                      <div className="flex items-center gap-3">
+                        <FileText className="h-6 w-6 text-primary" />
+                        <span className="font-medium">{file.name}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                         <a href={file.url} download={file.name}>
+                          <Button variant="ghost" size="icon" title="Download">
+                            <Download className="h-5 w-5 text-muted-foreground" />
+                          </Button>
+                        </a>
+                        <Button variant="ghost" size="icon" title="View File" onClick={() => setIsViewingFile(file)}>
+                          <Eye className="h-5 w-5 text-muted-foreground" />
+                        </Button>
+                        <Button variant="ghost" size="icon" title="Delete File" onClick={() => setIsDeletingFile(file)}>
+                          <Trash2 className="h-5 w-5 text-destructive" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                 <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center h-[50vh]">
+                  <FileText className="mx-auto h-12 w-12 text-muted-foreground" />
+                  <h3 className="mt-4 text-lg font-semibold">No files for "{selectedContentCategory}"</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Click "Upload File" to add your first document to this category.
+                  </p>
+                </div>
+              )}
           </CardContent>
         </Card>
       );
@@ -737,7 +716,7 @@ export default function CoursePage() {
                   </CardDescription>
                 </div>
                 <div>
-                  <Input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".pdf,.txt,.md,.docx" />
+                  <Input type="file" ref={fileInputRef} onChange={(e) => handleFileUpload(e, 'general')} className="hidden" accept=".pdf,.txt,.md,.docx" />
                   <Button onClick={triggerFileUpload}>
                     <Upload className="mr-2 h-4 w-4" />
                     Upload File
@@ -785,6 +764,10 @@ export default function CoursePage() {
     }
     
     if (viewMode === 'savedFiles') {
+        const categoriesWithFiles = Object.entries(savedFilesByCategory).filter(
+          ([_, files]) => files && files.length > 0
+        );
+
         return (
           <Card className="flex-1">
             <CardHeader>
@@ -797,37 +780,35 @@ export default function CoursePage() {
                 </CardDescription>
             </CardHeader>
             <CardContent>
-              {Object.keys(savedFilesByCategory).length > 0 ? (
+              {categoriesWithFiles.length > 0 ? (
                 <div className="space-y-6">
-                  {Object.entries(savedFilesByCategory).map(([category, files]) => (
-                    (files && files.length > 0) && (
-                        <div key={category}>
-                            <h3 className="text-lg font-semibold mb-2 capitalize border-b pb-2">{category} Files</h3>
-                            <div className="space-y-2">
-                               {files.map((file, index) => (
-                                    <div key={index} className="flex items-center justify-between rounded-md border p-3 hover:bg-muted/50">
-                                      <div className="flex items-center gap-3">
-                                        <FileText className="h-6 w-6 text-primary" />
-                                        <span className="font-medium">{file.name}</span>
-                                      </div>
-                                      <div className="flex items-center gap-2">
-                                         <a href={file.url} download={file.name}>
-                                          <Button variant="ghost" size="icon" title="Download">
-                                            <Download className="h-5 w-5 text-muted-foreground" />
-                                          </Button>
-                                        </a>
-                                        <Button variant="ghost" size="icon" title="View File" onClick={() => setIsViewingFile(file)}>
-                                          <Eye className="h-5 w-5 text-muted-foreground" />
-                                        </Button>
-                                        <Button variant="ghost" size="icon" title="Delete File" onClick={() => setIsDeletingFile(file)}>
-                                          <Trash2 className="h-5 w-5 text-destructive" />
-                                        </Button>
-                                      </div>
-                                    </div>
-                                ))}
-                            </div>
+                  {categoriesWithFiles.map(([category, files]) => (
+                    <div key={category}>
+                        <h3 className="text-lg font-semibold mb-2 capitalize border-b pb-2">{category} Files</h3>
+                        <div className="space-y-2">
+                           {files.map((file, index) => (
+                                <div key={index} className="flex items-center justify-between rounded-md border p-3 hover:bg-muted/50">
+                                  <div className="flex items-center gap-3">
+                                    <FileText className="h-6 w-6 text-primary" />
+                                    <span className="font-medium">{file.name}</span>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                     <a href={file.url} download={file.name}>
+                                      <Button variant="ghost" size="icon" title="Download">
+                                        <Download className="h-5 w-5 text-muted-foreground" />
+                                      </Button>
+                                    </a>
+                                    <Button variant="ghost" size="icon" title="View File" onClick={() => setIsViewingFile(file)}>
+                                      <Eye className="h-5 w-5 text-muted-foreground" />
+                                    </Button>
+                                    <Button variant="ghost" size="icon" title="Delete File" onClick={() => setIsDeletingFile(file)}>
+                                      <Trash2 className="h-5 w-5 text-destructive" />
+                                    </Button>
+                                  </div>
+                                </div>
+                            ))}
                         </div>
-                    )
+                    </div>
                   ))}
                 </div>
               ) : (
@@ -1316,3 +1297,5 @@ export default function CoursePage() {
     </SidebarProvider>
   );
 }
+
+    
