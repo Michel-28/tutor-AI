@@ -472,51 +472,58 @@ export default function CoursePage() {
   if (!file || !selectedCourse) return;
 
   let textContent = '';
-  let dataUrl = '';
 
   try {
     const arrayBuffer = await file.arrayBuffer();
     
     // Create a data URL for viewing and storing.
-    const blob = new Blob([arrayBuffer], { type: file.type });
-    dataUrl = URL.createObjectURL(blob);
+    const fileReader = new FileReader();
+    fileReader.readAsDataURL(file);
+    fileReader.onload = (loadEvent) => {
+        const dataUrl = loadEvent.target?.result as string;
 
+        (async () => {
+            if (file.type === 'application/pdf') {
+                const loadingTask = pdfjs.getDocument(arrayBuffer);
+                const pdf = await loadingTask.promise;
+                const textPromises = [];
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    textPromises.push(pdf.getPage(i).then(page => page.getTextContent()));
+                }
+                const textContents = await Promise.all(textPromises);
+                textContent = textContents.map(tc => tc.items.map((item: any) => item.str).join(' ')).join('\n\n');
+            } else if (file.type.startsWith('text/')) {
+                const decoder = new TextDecoder('utf-8');
+                textContent = decoder.decode(arrayBuffer);
+            }
+            
+            const newFile: UploadedFile = {
+                name: file.name,
+                type: file.type,
+                url: dataUrl,
+                textContent,
+                category,
+            };
 
-    if (file.type === 'application/pdf') {
-      const loadingTask = pdfjs.getDocument(arrayBuffer);
-      const pdf = await loadingTask.promise;
-      const textPromises = [];
-      for (let i = 1; i <= pdf.numPages; i++) {
-        textPromises.push(pdf.getPage(i).then(page => page.getTextContent()));
-      }
-      const textContents = await Promise.all(textPromises);
-      textContent = textContents.map(tc => tc.items.map((item: any) => item.str).join(' ')).join('\n\n');
-    } else if (file.type.startsWith('text/')) {
-        const decoder = new TextDecoder('utf-8');
-        textContent = decoder.decode(arrayBuffer);
-    }
-    
-    const newFile: UploadedFile = {
-        name: file.name,
-        type: file.type,
-        url: dataUrl,
-        textContent,
-        category,
+            const newCourses = courses.map((course) =>
+                course.id === courseId
+                ? {
+                    ...course,
+                    uploadedFiles: [...(course.uploadedFiles || []), newFile],
+                    }
+                : course
+            );
+            setCourses(newCourses);
+            toast({
+                title: "File Uploaded & Saved",
+                description: `${file.name} has been added to the "${category}" files.`,
+            });
+        })();
+    };
+    fileReader.onerror = () => {
+        throw new Error("Could not read file for data URL.");
     };
 
-    const newCourses = courses.map((course) =>
-        course.id === courseId
-        ? {
-            ...course,
-            uploadedFiles: [...(course.uploadedFiles || []), newFile],
-            }
-        : course
-    );
-    setCourses(newCourses);
-    toast({
-        title: "File Uploaded & Saved",
-        description: `${file.name} has been added to the "${category}" files.`,
-    });
 
   } catch (error) {
       console.error("Error processing file:", error);
@@ -1294,6 +1301,3 @@ export default function CoursePage() {
     </SidebarProvider>
   );
 }
-
-    
-    

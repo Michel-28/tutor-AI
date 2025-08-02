@@ -40,7 +40,10 @@ const nextConfig: NextConfig = {
     config.externals.push({
       'pdfjs-dist': `
         const pdfjs = require('pdfjs-dist/legacy/build/pdf.js');
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+          'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
+          import.meta.url
+        ).toString();
         module.exports = pdfjs;
       `,
     });
