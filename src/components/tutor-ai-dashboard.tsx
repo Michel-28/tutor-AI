@@ -17,6 +17,7 @@ import {
   Star,
   Sun,
   User,
+  Search,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import {
@@ -63,6 +64,10 @@ export function TutorAiDashboard() {
 
   const handleCourseClick = (courseId: string) => {
     router.push(`/course/${courseId}`);
+  };
+  
+  const handleResourceFinderClick = () => {
+    router.push('/resources');
   };
 
   const handleAddCourse = (e: React.FormEvent) => {
@@ -119,9 +124,9 @@ export function TutorAiDashboard() {
       </header>
       <main className="flex-1 p-4 sm:p-6 md:p-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold tracking-tight">My Courses</h1>
+          <h1 className="text-3xl font-bold tracking-tight">My Dashboard</h1>
           <p className="text-muted-foreground">
-            Select a course to start learning or add a new one.
+            Select a course, find resources, or add a new course to get started.
           </p>
         </div>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -137,6 +142,21 @@ export function TutorAiDashboard() {
             ))
           ) : (
             <>
+              <Card
+                className="group col-span-1 cursor-pointer border-2 border-dashed bg-gradient-to-br from-purple-50 via-blue-50 to-green-50 p-6 transition-all hover:border-primary hover:shadow-lg dark:from-purple-950/50 dark:via-blue-950/50 dark:to-green-950/50"
+                onClick={handleResourceFinderClick}
+              >
+                <div className="flex h-full flex-col items-center justify-center text-center">
+                  <div className="mb-4 rounded-full bg-primary/10 p-3">
+                    <Search className="h-10 w-10 text-primary" />
+                  </div>
+                  <p className="text-lg font-semibold text-primary">Resource Finder</p>
+                  <p className="text-xs text-muted-foreground">
+                    Find books, videos, and more.
+                  </p>
+                </div>
+              </Card>
+
               {courses.map((course) => (
                 <Card
                   key={course.id}
