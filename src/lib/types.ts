@@ -19,6 +19,7 @@ export interface UploadedFile {
   name: string;
   url: string; // data URI
   type: string;
+  textContent?: string;
 }
 
 

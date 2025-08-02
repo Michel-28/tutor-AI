@@ -26,7 +26,11 @@ import {
   File,
   Eye,
   Download,
+  Loader2,
+  ClipboardCheck,
 } from "lucide-react";
+import { getDocument } from 'pdfjs-dist';
+import * as pdfjsWorker from 'pdfjs-dist/build/pdf.worker.mjs';
 
 import { Button } from "@/components/ui/button";
 import {
@@ -51,6 +55,7 @@ import { generateImportantQuestions } from "@/ai/flows/generate-important-questi
 import { generateVisualization } from "@/ai/flows/generate-visualization";
 import { answerStudentQuestions } from "@/ai/flows/answer-questions";
 import { generateStudyPlan } from "@/ai/flows/generate-study-plan";
+import { generateSummary } from "@/ai/flows/generate-summary";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Popover,
@@ -91,7 +96,7 @@ import { useCourses } from "@/hooks/use-courses";
 
 
 type AiResult = {
-  type: "explanation" | "answer" | "questions" | "studyPlan" | "error";
+  type: "explanation" | "answer" | "questions" | "studyPlan" | "summary" | "error";
   content: string;
   diagramPrompt?: string;
   imageUrl?: string;
@@ -103,6 +108,10 @@ type ChatMessage = {
 };
 
 type ViewMode = "content" | "teacher" | "exam" | "questions" | "studyPlan" | "files";
+
+if (typeof window !== 'undefined') {
+  pdfjsWorker.GlobalWorkerOptions.workerSrc = window.location.origin + '/pdf.worker.mjs';
+}
 
 export default function CoursePage() {
   const router = useRouter();
@@ -129,6 +138,8 @@ export default function CoursePage() {
   // File states
   const [isViewingFile, setIsViewingFile] = useState<UploadedFile | null>(null);
   const [isDeletingFile, setIsDeletingFile] = useState<UploadedFile | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState<ContentCategory | null>(null);
+  const [analysisResult, setAnalysisResult] = useState<string | null>(null);
 
 
   // State for Teacher/Exam mode
@@ -141,6 +152,7 @@ export default function CoursePage() {
   const [planDays, setPlanDays] = useState("7");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const contentFileInputRef = useRef<HTMLInputElement>(null);
 
 
   const courseId = typeof params.id === "string" ? params.id : "";
@@ -171,6 +183,34 @@ export default function CoursePage() {
         : course
     );
     setCourses(newCourses);
+  };
+
+  const handleAnalyzeContent = async (category: ContentCategory) => {
+    const contentToAnalyze = selectedCourse?.content[category];
+    if (!contentToAnalyze) {
+      toast({
+        variant: "destructive",
+        title: "Nothing to analyze",
+        description: "Please add some content to the textarea first.",
+      });
+      return;
+    }
+    
+    setIsAnalyzing(category);
+    setAnalysisResult(null);
+    try {
+      const result = await generateSummary({ textToSummarize: contentToAnalyze });
+      setAnalysisResult(result.summary);
+    } catch(error) {
+      console.error("Analysis Error: ", error);
+      toast({
+        variant: "destructive",
+        title: "Analysis Failed",
+        description: "Could not generate a summary. Please try again.",
+      });
+    } finally {
+      setIsAnalyzing(null);
+    }
   };
   
   const handleSaveCourseDetails = () => {
@@ -206,7 +246,22 @@ export default function CoursePage() {
 
   const getContextForAI = () => {
     if (!selectedCourse) return "";
-    return `Syllabus: ${selectedCourse.content.syllabus}\nAssignments: ${selectedCourse.content.assignments}\nPracticals: ${selectedCourse.content.practicals}`;
+    let context = "";
+    context += `Syllabus: ${selectedCourse.content.syllabus}\n`;
+    context += `Assignments: ${selectedCourse.content.assignments}\n`;
+    context += `Practicals: ${selectedCourse.content.practicals}\n`;
+    context += `Mid-Term 1 Notes: ${selectedCourse.content.mid1}\n`;
+    context += `Mid-Term 2 Notes: ${selectedCourse.content.mid2}\n`;
+    context += `Semester Notes: ${selectedCourse.content.semester}\n`;
+
+    // Also include text from uploaded files
+    selectedCourse.uploadedFiles?.forEach(file => {
+        if(file.textContent) {
+            context += `\n--- Uploaded File: ${file.name} ---\n${file.textContent}\n`;
+        }
+    });
+
+    return context;
   };
 
   const handleTeacherMode = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -340,9 +395,10 @@ export default function CoursePage() {
       setAiResult((prev) =>
         prev
           ? { ...prev, imageUrl: result.imageUrl }
-          : { type: "visualization", content: "", imageUrl: result.imageUrl }
+          : { type: "explanation", content: "", imageUrl: result.imageUrl }
       );
-    } catch (error) {
+    } catch (error)
+ {
       console.error(error);
       toast({
         variant: "destructive",
@@ -394,17 +450,80 @@ export default function CoursePage() {
     }
   };
   
-    const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleContentFileUpload = async (event: React.ChangeEvent<HTMLInputElement>, category: ContentCategory) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+        const arrayBuffer = await file.arrayBuffer();
+        let textContent = '';
+        if (file.type === 'application/pdf') {
+            const pdf = await getDocument(arrayBuffer).promise;
+            let fullText = '';
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const text = await page.getTextContent();
+                fullText += text.items.map(item => ('str' in item ? item.str : '')).join(' ');
+            }
+            textContent = fullText;
+        } else {
+            textContent = new TextDecoder().decode(arrayBuffer);
+        }
+
+        handleContentChange(category, textContent);
+
+        toast({
+            title: "File Content Loaded",
+            description: `Text from ${file.name} has been loaded into the editor.`
+        });
+    } catch (error) {
+        console.error("Error parsing file:", error);
+        toast({
+            title: "File Read Error",
+            description: "Could not read the content from the uploaded file.",
+            variant: "destructive"
+        });
+    }
+
+    if (event.target) event.target.value = '';
+  };
+  
+    const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file || !selectedCourse) return;
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       const url = e.target?.result as string;
+      let textContent = '';
+
+      try {
+          const arrayBuffer = await file.arrayBuffer();
+          if (file.type === 'application/pdf') {
+              const pdf = await getDocument(arrayBuffer).promise;
+              for (let i = 1; i <= pdf.numPages; i++) {
+                  const page = await pdf.getPage(i);
+                  const text = await page.getTextContent();
+                  textContent += text.items.map(item => ('str' in item ? item.str : '')).join(' ');
+              }
+          } else if (file.type.startsWith('text/')) {
+              textContent = new TextDecoder().decode(arrayBuffer);
+          }
+      } catch (error) {
+          console.error("Error extracting text from file:", error);
+          toast({
+              title: "Content Extraction Failed",
+              description: `Could not extract text from ${file.name}. The file is saved, but AI features may not work on its content.`,
+              variant: "destructive"
+          });
+      }
+
+
       const newFile: UploadedFile = {
         name: file.name,
         type: file.type,
         url: url,
+        textContent,
       };
 
       const newCourses = courses.map((course) =>
@@ -421,7 +540,6 @@ export default function CoursePage() {
     };
     reader.readAsDataURL(file);
 
-    // Reset file input
     if (event.target) event.target.value = '';
   };
   
@@ -451,6 +569,10 @@ export default function CoursePage() {
   const triggerFileUpload = () => {
     fileInputRef.current?.click();
   };
+  
+  const triggerContentFileUpload = () => {
+    contentFileInputRef.current?.click();
+  }
 
 
   const handleViewModeChange = (mode: ViewMode) => {
@@ -496,35 +618,68 @@ export default function CoursePage() {
       return (
         <Card className="flex-1">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
-              <span>
-                {selectedContentCategory.charAt(0).toUpperCase() +
-                  selectedContentCategory.slice(1)}
-              </span>
-            </CardTitle>
-            <CardDescription>
-              Upload or paste your course content here. The AI will use
-              this material to teach you.
-            </CardDescription>
+             <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <FileText className="h-5 w-5" />
+                    <span>
+                      {selectedContentCategory.charAt(0).toUpperCase() +
+                        selectedContentCategory.slice(1)}
+                    </span>
+                  </CardTitle>
+                  <CardDescription>
+                    Upload or paste your course content here. The AI will use
+                    this material to teach you.
+                  </CardDescription>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Input 
+                        type="file" 
+                        ref={contentFileInputRef} 
+                        onChange={(e) => handleContentFileUpload(e, selectedContentCategory)} 
+                        className="hidden"
+                        accept=".pdf,.txt,.md"
+                    />
+                    <Button variant="outline" onClick={triggerContentFileUpload}>
+                        <Upload className="mr-2 h-4 w-4" />
+                        Upload File
+                    </Button>
+                    <Button 
+                        onClick={() => handleAnalyzeContent(selectedContentCategory)} 
+                        disabled={isAnalyzing === selectedContentCategory}
+                    >
+                        {isAnalyzing === selectedContentCategory ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                        Analyze
+                    </Button>
+                    <Button onClick={() => toast({ title: "Content Saved!", description: "Your changes have been saved locally."})}>
+                        <ClipboardCheck className="mr-2 h-4 w-4" />
+                        Save Content
+                    </Button>
+                </div>
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col gap-4">
-              <Textarea
-                placeholder={`Paste your ${selectedContentCategory} here...`}
-                className="min-h-[60vh] font-code text-sm"
-                value={content}
-                onChange={(e) =>
-                  handleContentChange(
-                    selectedContentCategory,
-                    e.target.value
-                  )
-                }
-              />
-              <div className="flex justify-end gap-2">
-                <Button onClick={() => toast({ title: "Content Saved!"})}>Save Content</Button>
-              </div>
-            </div>
+            {analysisResult && (
+                <Card className="mb-4 bg-muted/50">
+                    <CardHeader>
+                        <CardTitle className="text-lg">Analysis Summary</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <MarkdownRenderer content={analysisResult} />
+                    </CardContent>
+                </Card>
+            )}
+            <Textarea
+              placeholder={`Paste your ${selectedContentCategory} here...`}
+              className="min-h-[60vh] font-code text-sm"
+              value={content}
+              onChange={(e) =>
+                handleContentChange(
+                  selectedContentCategory,
+                  e.target.value
+                )
+              }
+            />
           </CardContent>
         </Card>
       );
@@ -545,7 +700,7 @@ export default function CoursePage() {
                   </CardDescription>
                 </div>
                 <div>
-                  <Input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" />
+                  <Input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".pdf,.txt,.md,.docx" />
                   <Button onClick={triggerFileUpload}>
                     <Upload className="mr-2 h-4 w-4" />
                     Upload File
@@ -556,8 +711,8 @@ export default function CoursePage() {
             <CardContent>
               {selectedCourse.uploadedFiles && selectedCourse.uploadedFiles.length > 0 ? (
                 <div className="space-y-2">
-                  {selectedCourse.uploadedFiles.map((file) => (
-                    <div key={file.url} className="flex items-center justify-between rounded-md border p-3 hover:bg-muted/50">
+                  {selectedCourse.uploadedFiles.map((file, index) => (
+                    <div key={index} className="flex items-center justify-between rounded-md border p-3 hover:bg-muted/50">
                       <div className="flex items-center gap-3">
                         <FileText className="h-6 w-6 text-primary" />
                         <span className="font-medium">{file.name}</span>
@@ -717,7 +872,7 @@ export default function CoursePage() {
             <Card className="max-h-[60vh] overflow-y-auto">
               <CardHeader>
                 <CardTitle className="capitalize">
-                  {aiResult.type === 'studyPlan' ? 'Your Study Plan' : `${aiResult.type} Result`}
+                  {aiResult.type === 'studyPlan' ? 'Your Study Plan' : aiResult.type === 'summary' ? 'Summary' : `${aiResult.type} Result`}
                 </CardTitle>
               </CardHeader>
               <CardContent>
