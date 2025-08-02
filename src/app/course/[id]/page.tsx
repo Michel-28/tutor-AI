@@ -31,6 +31,7 @@ import {
   Archive,
 } from "lucide-react";
 import type { DocumentInitParameters, PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api';
+import * as pdfjs from "pdfjs-dist";
 
 
 import { Button } from "@/components/ui/button";
@@ -480,13 +481,6 @@ export default function CoursePage() {
     const blob = new Blob([arrayBuffer], { type: file.type });
     dataUrl = URL.createObjectURL(blob);
 
-
-    // Dynamically import pdfjs-dist and set up its worker
-    const pdfjs = await import('pdfjs-dist');
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-        'pdfjs-dist/build/pdf.worker.min.mjs',
-        import.meta.url,
-    ).toString();
 
     if (file.type === 'application/pdf') {
       const loadingTask = pdfjs.getDocument(arrayBuffer);
@@ -1203,7 +1197,7 @@ export default function CoursePage() {
         <AlertDialog open={!!isDeletingFile} onOpenChange={(open) => !open && setIsDeletingFile(null)}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Delete File</AlertDialogTitle>
+                    <DialogTitle>Delete File</DialogTitle>
                     <AlertDialogDescription>
                         Are you sure you want to delete "{isDeletingFile?.name}"? This action cannot be undone.
                     </AlertDialogDescription>

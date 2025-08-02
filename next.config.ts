@@ -34,7 +34,18 @@ const nextConfig: NextConfig = {
   env: {
     GOOGLE_BOOKS_API_KEY: 'YOUR_API_KEY_HERE',
     YOUTUBE_API_KEY: 'YOUR_API_KEY_HERE',
-  }
+  },
+   webpack: (config) => {
+    config.resolve.alias.canvas = false;
+    config.externals.push({
+      'pdfjs-dist': `
+        const pdfjs = require('pdfjs-dist/legacy/build/pdf.js');
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+        module.exports = pdfjs;
+      `,
+    });
+    return config;
+  },
 };
 
 export default nextConfig;
