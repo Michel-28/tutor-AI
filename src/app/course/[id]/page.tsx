@@ -30,7 +30,7 @@ import {
   ClipboardCheck,
   Archive,
 } from "lucide-react";
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
+import type { DocumentInitParameters, PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api';
 
 
 import { Button } from "@/components/ui/button";
@@ -171,12 +171,6 @@ export default function CoursePage() {
     }, {} as Record<ContentCategory | 'general', UploadedFile[]>);
   }, [selectedCourse]);
 
-
-  useEffect(() => {
-    // This is the correct way to set the worker source for pdfjs-dist in a Next.js app.
-    // It points to a stable, public CDN, ensuring the worker script is always available.
-    GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.mjs`;
-  }, []);
 
   useEffect(() => {
     if (selectedCourse) {
@@ -480,19 +474,23 @@ export default function CoursePage() {
   let dataUrl = '';
 
   try {
+    // Read the file as a data URL for saving and viewing.
     const fileReader = new FileReader();
-
-    // First, read the file as a data URL for saving and viewing.
     dataUrl = await new Promise<string>((resolve, reject) => {
       fileReader.onload = (e) => resolve(e.target?.result as string);
       fileReader.onerror = (e) => reject(fileReader.error);
       fileReader.readAsDataURL(file);
     });
 
-    // Then, if it's a parsable file type, get its text content.
+    const arrayBuffer = await file.arrayBuffer();
+
+    // Dynamically import pdfjs-dist and its worker
+    const pdfjs = await import('pdfjs-dist');
+    const pdfjsWorker = await import('pdfjs-dist/build/pdf.worker.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = pdfjsWorker;
+
     if (file.type === 'application/pdf') {
-      const arrayBuffer = await file.arrayBuffer();
-      const loadingTask = getDocument(new Uint8Array(arrayBuffer));
+      const loadingTask = pdfjs.getDocument(arrayBuffer);
       const pdf = await loadingTask.promise;
       const textPromises = [];
       for (let i = 1; i <= pdf.numPages; i++) {
@@ -500,15 +498,15 @@ export default function CoursePage() {
       }
       const textContents = await Promise.all(textPromises);
       textContent = textContents.map(tc => tc.items.map((item: any) => item.str).join(' ')).join('\n\n');
-
     } else if (file.type.startsWith('text/')) {
-      textContent = await file.text();
+        const decoder = new TextDecoder('utf-8');
+        textContent = decoder.decode(arrayBuffer);
     }
     
     const newFile: UploadedFile = {
         name: file.name,
         type: file.type,
-        url: dataUrl, // Use the Data URL here
+        url: dataUrl,
         textContent,
         category,
     };
