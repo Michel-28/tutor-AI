@@ -85,7 +85,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { extractTextFromPDF } from "@/lib/pdf-parser";
 
 
 type AiResult = {
@@ -393,9 +392,21 @@ export default function CoursePage() {
       try {
         let text = "";
         if (file.type === "application/pdf") {
+            // Dynamically import pdf.js
+            const pdfjsLib = await import('pdfjs-dist/build/pdf');
+            // This is needed to configure the worker
+            pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+
             const arrayBuffer = await file.arrayBuffer();
-            const pdfText = await extractTextFromPDF(Buffer.from(arrayBuffer));
-            text = pdfText;
+            const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+            let fullText = "";
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                fullText += textContent.items.map(item => (item as any).str).join(" ");
+            }
+            text = fullText;
+
         } else if (file.type.startsWith("text/")) {
             text = await file.text();
         } else {
@@ -931,6 +942,7 @@ export default function CoursePage() {
           </PopoverContent>
         </Popover>
       </div>
+       <Script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js" />
     </SidebarProvider>
   );
 }
