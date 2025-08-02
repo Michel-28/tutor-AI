@@ -160,7 +160,8 @@ export default function CoursePage() {
   
   useEffect(() => {
     // Use the version from package.json to construct the URL.
-    GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@3.4.120/build/pdf.worker.min.mjs`;
+    // This is the recommended approach for Next.js to avoid build issues.
+    GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${require('pdfjs-dist/package.json').version}/build/pdf.worker.min.mjs`;
   }, []);
 
   useEffect(() => {
@@ -1211,3 +1212,5 @@ export default function CoursePage() {
     </SidebarProvider>
   );
 }
+
+    
