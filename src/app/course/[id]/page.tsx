@@ -476,58 +476,56 @@ export default function CoursePage() {
   const file = event.target.files?.[0];
   if (!file || !selectedCourse) return;
 
-  const url = URL.createObjectURL(file);
   let textContent = '';
+  let dataUrl = '';
 
   try {
+    const fileReader = new FileReader();
+
+    // First, read the file as a data URL for saving and viewing.
+    dataUrl = await new Promise<string>((resolve, reject) => {
+      fileReader.onload = (e) => resolve(e.target?.result as string);
+      fileReader.onerror = (e) => reject(fileReader.error);
+      fileReader.readAsDataURL(file);
+    });
+
+    // Then, if it's a parsable file type, get its text content.
     if (file.type === 'application/pdf') {
       const arrayBuffer = await file.arrayBuffer();
       const loadingTask = getDocument(new Uint8Array(arrayBuffer));
       const pdf = await loadingTask.promise;
+      const textPromises = [];
       for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const text = await page.getTextContent();
-        textContent += text.items.map((item: any) => item.str).join(' ');
+        textPromises.push(pdf.getPage(i).then(page => page.getTextContent()));
       }
+      const textContents = await Promise.all(textPromises);
+      textContent = textContents.map(tc => tc.items.map((item: any) => item.str).join(' ')).join('\n\n');
+
     } else if (file.type.startsWith('text/')) {
       textContent = await file.text();
     }
     
-    // We create a temporary reader to get the Data URL for saving, as Object URL is temporary
-    const reader = new FileReader();
-    reader.onload = (e) => {
-        const dataUrl = e.target?.result as string;
-
-        const newFile: UploadedFile = {
-            name: file.name,
-            type: file.type,
-            url: dataUrl,
-            textContent,
-            category,
-        };
-
-        const newCourses = courses.map((course) =>
-            course.id === courseId
-            ? {
-                ...course,
-                uploadedFiles: [...(course.uploadedFiles || []), newFile],
-                }
-            : course
-        );
-        setCourses(newCourses);
-        toast({
-            title: "File Uploaded & Saved",
-            description: `${file.name} has been added to the "${category}" files.`,
-        });
+    const newFile: UploadedFile = {
+        name: file.name,
+        type: file.type,
+        url: dataUrl, // Use the Data URL here
+        textContent,
+        category,
     };
-    reader.onerror = () => {
-        toast({
-          title: "File Read Error",
-          description: "Could not create a saveable version of the file.",
-          variant: "destructive",
-        });
-    };
-    reader.readAsDataURL(file);
+
+    const newCourses = courses.map((course) =>
+        course.id === courseId
+        ? {
+            ...course,
+            uploadedFiles: [...(course.uploadedFiles || []), newFile],
+            }
+        : course
+    );
+    setCourses(newCourses);
+    toast({
+        title: "File Uploaded & Saved",
+        description: `${file.name} has been added to the "${category}" files.`,
+    });
 
   } catch (error) {
       console.error("Error processing file:", error);
