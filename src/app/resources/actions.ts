@@ -41,8 +41,8 @@ const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
 
 // Fetch from Google Books API
 async function fetchBooks(query: string): Promise<Book[]> {
-  if (!GOOGLE_BOOKS_API_KEY) {
-    console.warn("Google Books API key is missing.");
+  if (!GOOGLE_BOOKS_API_KEY || GOOGLE_BOOKS_API_KEY === 'YOUR_API_KEY_HERE') {
+    console.warn("Google Books API key is missing or is a placeholder.");
     return [];
   }
   const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(
@@ -69,8 +69,8 @@ async function fetchBooks(query: string): Promise<Book[]> {
 
 // Fetch from YouTube API
 async function fetchVideos(query: string): Promise<Video[]> {
-   if (!YOUTUBE_API_KEY) {
-    console.warn("YouTube API key is missing.");
+   if (!YOUTUBE_API_KEY || YOUTUBE_API_KEY === 'YOUR_API_KEY_HERE') {
+    console.warn("YouTube API key is missing or is a placeholder.");
     return [];
   }
   const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(
@@ -118,11 +118,18 @@ function getCuratedLinks(query: string): CuratedLink[] {
 
 // Main server action
 export async function fetchResources(query: string): Promise<ResourceResult> {
-  // Use Promise.all to fetch all resources in parallel
-  const [books, videos, links, quote] = await Promise.all([
+  // Use Promise.allSettled to fetch all resources in parallel and handle failures gracefully
+  const [booksResult, videosResult, linksResult, quoteResult] = await Promise.allSettled([
     fetchBooks(query),
     fetchVideos(query),
-    getCuratedLinks(query),
+    Promise.resolve(getCuratedLinks(query)), // Already sync, wrap in promise for consistency
     fetchQuote(),
   ]);
 
+  const books = booksResult.status === 'fulfilled' ? booksResult.value : [];
+  const videos = videosResult.status === 'fulfilled' ? videosResult.value : [];
+  const links = linksResult.status === 'fulfilled' ? linksResult.value : [];
+  const quote = quoteResult.status === 'fulfilled' ? quoteResult.value : undefined;
+
+  return { books, videos, links, quote };
+}
