@@ -10,29 +10,32 @@ const storageKey = "tutor-ai-courses";
 export function useCourses() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    // This code now runs only on the client, after the component has mounted.
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isMounted) return;
+
     try {
       const storedCourses = localStorage.getItem(storageKey);
       if (storedCourses) {
         setCourses(JSON.parse(storedCourses));
       } else {
-        // If nothing is in storage, use the initial placeholder data
         setCourses(initialCourses);
         localStorage.setItem(storageKey, JSON.stringify(initialCourses));
       }
     } catch (error) {
       console.error("Failed to load courses from localStorage", error);
-      // Fallback to initial data in case of error
       setCourses(initialCourses);
     } finally {
       setIsLoading(false);
     }
-  }, []); // Empty dependency array ensures this runs once on mount.
+  }, [isMounted]);
 
   const setAndStoreCourses = (newCourses: Course[] | ((prev: Course[]) => Course[])) => {
-    // We need to handle the function update form of setState
     setCourses(prevCourses => {
         const coursesToStore = typeof newCourses === 'function' ? newCourses(prevCourses) : newCourses;
          try {
@@ -44,5 +47,5 @@ export function useCourses() {
     });
   };
 
-  return { courses, setCourses: setAndStoreCourses, isLoading };
+  return { courses, setCourses: setAndStoreCourses, isLoading: isLoading || !isMounted };
 }
