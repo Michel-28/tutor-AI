@@ -29,8 +29,8 @@ import {
   Loader2,
   ClipboardCheck,
 } from "lucide-react";
-import { getDocument } from 'pdfjs-dist';
-import * as pdfjsWorker from 'pdfjs-dist/build/pdf.worker.mjs';
+import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
+
 
 import { Button } from "@/components/ui/button";
 import {
@@ -109,10 +109,6 @@ type ChatMessage = {
 
 type ViewMode = "content" | "teacher" | "exam" | "questions" | "studyPlan" | "files";
 
-if (typeof window !== 'undefined') {
-  pdfjsWorker.GlobalWorkerOptions.workerSrc = window.location.origin + '/pdf.worker.mjs';
-}
-
 export default function CoursePage() {
   const router = useRouter();
   const params = useParams();
@@ -162,6 +158,11 @@ export default function CoursePage() {
     [courses, courseId]
   );
   
+  useEffect(() => {
+    // This is the correct way to set the workerSrc for pdfjs-dist in Next.js
+    GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${getDocument.version}/build/pdf.worker.min.mjs`;
+  }, []);
+
   useEffect(() => {
     if (selectedCourse) {
       setEditedCourseName(selectedCourse.name);
@@ -1210,3 +1211,6 @@ export default function CoursePage() {
     </SidebarProvider>
   );
 }
+
+    
+    
