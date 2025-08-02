@@ -91,7 +91,7 @@ import { useCourses } from "@/hooks/use-courses";
 
 
 type AiResult = {
-  type: "explanation" | "answer" | "questions" | "visualization" | "studyPlan" | "error";
+  type: "explanation" | "answer" | "questions" | "studyPlan" | "error";
   content: string;
   diagramPrompt?: string;
   imageUrl?: string;

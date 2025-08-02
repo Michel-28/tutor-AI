@@ -8,7 +8,7 @@ import { courses as initialCourses } from "@/lib/placeholder-data";
 const storageKey = "tutor-ai-courses";
 
 export function useCourses() {
-  const [courses, setCourses] = useState<Course[] | null>(null);
+  const [courses, setCourses] = useState<Course[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -29,21 +29,14 @@ export function useCourses() {
   }, []);
 
   const setAndStoreCourses = (newCourses: Course[] | ((prev: Course[]) => Course[])) => {
-    // We can only update if courses is not null
-    if (courses === null) return;
-
-    setCourses(prevCourses => {
-        // Ensure prevCourses is not null before applying function
-        const validPrevCourses = prevCourses ?? [];
-        const coursesToStore = typeof newCourses === 'function' ? newCourses(validPrevCourses) : newCourses;
-         try {
-            localStorage.setItem(storageKey, JSON.stringify(coursesToStore));
-        } catch (error) {
-            console.error("Failed to save courses to localStorage", error);
-        }
-        return coursesToStore;
-    });
+    const coursesToStore = typeof newCourses === 'function' ? newCourses(courses) : newCourses;
+     try {
+        localStorage.setItem(storageKey, JSON.stringify(coursesToStore));
+    } catch (error) {
+        console.error("Failed to save courses to localStorage", error);
+    }
+    setCourses(coursesToStore);
   };
 
-  return { courses: courses ?? [], setCourses: setAndStoreCourses, isLoading: isLoading || courses === null };
+  return { courses, setCourses: setAndStoreCourses, isLoading };
 }

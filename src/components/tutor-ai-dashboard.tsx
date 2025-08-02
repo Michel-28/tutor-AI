@@ -106,6 +106,20 @@ export function TutorAiDashboard() {
       )?.[1] || courseIcons.default;
     return <Icon className="h-10 w-10 text-primary" />;
   };
+  
+  const renderLoading = () => (
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Card key={i}>
+            <CardContent className="flex flex-col items-center justify-center p-6">
+                <Skeleton className="mb-4 h-10 w-10 rounded-full" />
+                <Skeleton className="h-6 w-3/4 mb-2 rounded" />
+                <Skeleton className="h-4 w-1/2 rounded" />
+            </CardContent>
+          </Card>
+        ))}
+    </div>
+  );
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -131,19 +145,8 @@ export function TutorAiDashboard() {
             Select a course, find resources, or add a new course to get started.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {isLoading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <Card key={i}>
-                <CardContent className="flex flex-col items-center justify-center p-6">
-                   <Skeleton className="mb-4 h-10 w-10 rounded-full" />
-                   <Skeleton className="h-6 w-3/4 mb-2 rounded" />
-                   <Skeleton className="h-4 w-1/2 rounded" />
-                </CardContent>
-              </Card>
-            ))
-          ) : (
-            <>
+        {isLoading ? renderLoading() : (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               <Card
                 className="group col-span-1 cursor-pointer border-2 border-dashed bg-gradient-to-br from-purple-50 via-blue-50 to-green-50 p-6 transition-all hover:border-primary hover:shadow-lg dark:from-purple-950/50 dark:via-blue-950/50 dark:to-green-950/50"
                 onClick={handleResourceFinderClick}
@@ -190,9 +193,8 @@ export function TutorAiDashboard() {
                   Add New Course
                 </p>
               </Card>
-            </>
+            </div>
           )}
-        </div>
       </main>
 
       <Dialog open={isAddCourseOpen} onOpenChange={setIsAddCourseOpen}>
