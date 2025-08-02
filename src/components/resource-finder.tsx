@@ -29,8 +29,11 @@ export function ResourceFinder() {
   const [isLoading, setIsLoading] = useState(false);
   const [results, setResults] = useState<ResourceResult | null>(null);
   const [studyKit, setStudyKit] = useState<StudyKitItem[]>([]);
+  const [isMounted, setIsMounted] = useState(false);
+
 
   useEffect(() => {
+    setIsMounted(true);
     try {
         const savedKit = localStorage.getItem('studyKit');
         if (savedKit) {
@@ -156,7 +159,7 @@ export function ResourceFinder() {
               <TabsTrigger value="books"><Book className="mr-2"/>Books ({results.books?.length || 0})</TabsTrigger>
               <TabsTrigger value="videos"><Youtube className="mr-2"/>Videos ({results.videos?.length || 0})</TabsTrigger>
               <TabsTrigger value="links"><LinkIcon className="mr-2"/>Links ({results.links?.length || 0})</TabsTrigger>
-              <TabsTrigger value="kit"><Bookmark className="mr-2"/>Study Kit ({studyKit.length})</TabsTrigger>
+              {isMounted && <TabsTrigger value="kit"><Bookmark className="mr-2"/>Study Kit ({studyKit.length})</TabsTrigger>}
             </TabsList>
             
             {results.quote && (
@@ -247,7 +250,7 @@ export function ResourceFinder() {
                 </div>
             </TabsContent>
             
-             <TabsContent value="kit">
+             {isMounted && <TabsContent value="kit">
                 <Card>
                     <CardHeader>
                         <CardTitle>My Study Kit</CardTitle>
@@ -281,7 +284,7 @@ export function ResourceFinder() {
                         )}
                     </CardContent>
                 </Card>
-            </TabsContent>
+            </TabsContent>}
           </Tabs>
         )}
       </div>
