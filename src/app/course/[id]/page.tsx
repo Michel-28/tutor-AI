@@ -28,6 +28,7 @@ import {
   Download,
   Loader2,
   ClipboardCheck,
+  Archive,
 } from "lucide-react";
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 
@@ -107,7 +108,7 @@ type ChatMessage = {
   content: string;
 };
 
-type ViewMode = "content" | "teacher" | "exam" | "questions" | "studyPlan" | "files";
+type ViewMode = "content" | "teacher" | "exam" | "questions" | "studyPlan" | "files" | "savedFiles";
 
 export default function CoursePage() {
   const router = useRouter();
@@ -158,6 +159,19 @@ export default function CoursePage() {
     [courses, courseId]
   );
   
+  const savedFilesByCategory = useMemo(() => {
+    if (!selectedCourse) return {};
+    return (selectedCourse.uploadedFiles || []).reduce((acc, file) => {
+        const category = file.category || 'general';
+        if (!acc[category]) {
+            acc[category] = [];
+        }
+        acc[category].push(file);
+        return acc;
+    }, {} as Record<ContentCategory | 'general', UploadedFile[]>);
+  }, [selectedCourse]);
+
+
   useEffect(() => {
     // This is the correct way to set up the PDF.js worker in a Next.js app.
     // It points to the worker file that is copied to the public directory.
@@ -260,7 +274,7 @@ export default function CoursePage() {
     // Also include text from uploaded files
     selectedCourse.uploadedFiles?.forEach(file => {
         if(file.textContent) {
-            context += `\n--- Uploaded File: ${file.name} ---\n${file.textContent}\n`;
+            context += `\n--- Uploaded File: ${file.name} (${file.category}) ---\n${file.textContent}\n`;
         }
     });
 
@@ -455,13 +469,13 @@ export default function CoursePage() {
   
   const handleContentFileUpload = async (event: React.ChangeEvent<HTMLInputElement>, category: ContentCategory) => {
     const file = event.target.files?.[0];
-    if (!file) return;
+    if (!file || !selectedCourse) return;
 
     try {
         const arrayBuffer = await file.arrayBuffer();
         let textContent = '';
         if (file.type === 'application/pdf') {
-            const loadingTask = getDocument(arrayBuffer);
+            const loadingTask = getDocument(new Uint8Array(arrayBuffer));
             const pdf = await loadingTask.promise;
             let fullText = '';
             for (let i = 1; i <= pdf.numPages; i++) {
@@ -474,12 +488,32 @@ export default function CoursePage() {
             textContent = new TextDecoder().decode(arrayBuffer);
         }
 
-        handleContentChange(category, textContent);
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const url = e.target?.result as string;
 
-        toast({
-            title: "File Content Loaded",
-            description: `Text from ${file.name} has been loaded into the editor.`
-        });
+            const newFile: UploadedFile = {
+              name: file.name,
+              type: file.type,
+              url: url,
+              textContent,
+              category: category,
+            };
+
+            const newCourses = courses.map((course) =>
+              course.id === courseId
+                ? { ...course, uploadedFiles: [...(course.uploadedFiles || []), newFile] }
+                : course
+            );
+            setCourses(newCourses);
+
+            toast({
+                title: "File Uploaded & Saved",
+                description: `${file.name} has been added to this course under "${category}".`
+            });
+        };
+        reader.readAsDataURL(file);
+
     } catch (error) {
         console.error("Error parsing file:", error);
         toast({
@@ -497,7 +531,6 @@ export default function CoursePage() {
     if (!file || !selectedCourse) return;
   
     try {
-      // Step 1: Read file for text extraction first
       let textContent = '';
       const arrayBuffer = await file.arrayBuffer();
       if (file.type === 'application/pdf') {
@@ -512,7 +545,6 @@ export default function CoursePage() {
         textContent = new TextDecoder().decode(arrayBuffer);
       }
   
-      // Step 2: Read file again for Data URL for viewing/downloading
       const reader = new FileReader();
       reader.onload = (e) => {
         const url = e.target?.result as string;
@@ -522,6 +554,7 @@ export default function CoursePage() {
           type: file.type,
           url: url,
           textContent,
+          category: 'general'
         };
   
         const newCourses = courses.map((course) =>
@@ -654,14 +687,10 @@ export default function CoursePage() {
                     </Button>
                     <Button 
                         onClick={() => handleAnalyzeContent(selectedContentCategory)} 
-                        disabled={isAnalyzing === selectedContentCategory}
+                        disabled={isAnalyzing === selectedContentCategory || !content}
                     >
                         {isAnalyzing === selectedContentCategory ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
                         Analyze
-                    </Button>
-                    <Button onClick={() => toast({ title: "Content Saved!", description: "Your changes have been saved locally."})}>
-                        <ClipboardCheck className="mr-2 h-4 w-4" />
-                        Save Content
                     </Button>
                 </div>
             </div>
@@ -678,7 +707,7 @@ export default function CoursePage() {
                 </Card>
             )}
             <Textarea
-              placeholder={`Paste your ${selectedContentCategory} here...`}
+              placeholder={`Upload a file or paste your ${selectedContentCategory} here...`}
               className="min-h-[60vh] font-code text-sm"
               value={content}
               onChange={(e) =>
@@ -704,7 +733,7 @@ export default function CoursePage() {
                     My Files
                   </CardTitle>
                   <CardDescription>
-                    All your uploaded documents for this course.
+                    All your uploaded documents for this course (general files).
                   </CardDescription>
                 </div>
                 <div>
@@ -717,9 +746,9 @@ export default function CoursePage() {
               </div>
             </CardHeader>
             <CardContent>
-              {selectedCourse.uploadedFiles && selectedCourse.uploadedFiles.length > 0 ? (
+              {savedFilesByCategory['general'] && savedFilesByCategory['general'].length > 0 ? (
                 <div className="space-y-2">
-                  {selectedCourse.uploadedFiles.map((file, index) => (
+                  {savedFilesByCategory['general'].map((file, index) => (
                     <div key={index} className="flex items-center justify-between rounded-md border p-3 hover:bg-muted/50">
                       <div className="flex items-center gap-3">
                         <FileText className="h-6 w-6 text-primary" />
@@ -747,6 +776,66 @@ export default function CoursePage() {
                   <h3 className="mt-4 text-lg font-semibold">No files uploaded yet</h3>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Click "Upload File" to add your first document.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        );
+    }
+    
+    if (viewMode === 'savedFiles') {
+        return (
+          <Card className="flex-1">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <Archive className="h-5 w-5" />
+                    Saved Files
+                </CardTitle>
+                <CardDescription>
+                    All files you have uploaded, organized by category.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {Object.keys(savedFilesByCategory).length > 0 ? (
+                <div className="space-y-6">
+                  {Object.entries(savedFilesByCategory).map(([category, files]) => (
+                    (files && files.length > 0) && (
+                        <div key={category}>
+                            <h3 className="text-lg font-semibold mb-2 capitalize border-b pb-2">{category} Files</h3>
+                            <div className="space-y-2">
+                               {files.map((file, index) => (
+                                    <div key={index} className="flex items-center justify-between rounded-md border p-3 hover:bg-muted/50">
+                                      <div className="flex items-center gap-3">
+                                        <FileText className="h-6 w-6 text-primary" />
+                                        <span className="font-medium">{file.name}</span>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                         <a href={file.url} download={file.name}>
+                                          <Button variant="ghost" size="icon" title="Download">
+                                            <Download className="h-5 w-5 text-muted-foreground" />
+                                          </Button>
+                                        </a>
+                                        <Button variant="ghost" size="icon" title="View File" onClick={() => setIsViewingFile(file)}>
+                                          <Eye className="h-5 w-5 text-muted-foreground" />
+                                        </Button>
+                                        <Button variant="ghost" size="icon" title="Delete File" onClick={() => setIsDeletingFile(file)}>
+                                          <Trash2 className="h-5 w-5 text-destructive" />
+                                        </Button>
+                                      </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center">
+                  <Archive className="mx-auto h-12 w-12 text-muted-foreground" />
+                  <h3 className="mt-4 text-lg font-semibold">No saved files yet</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Upload files in the 'Edit Content' sections to see them here.
                   </p>
                 </div>
               )}
@@ -991,6 +1080,15 @@ export default function CoursePage() {
                   )}
                 </SidebarMenu>
             )}
+            
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton onClick={() => handleViewModeChange('savedFiles')} isActive={viewMode === 'savedFiles'}>
+                    <Archive />
+                    <span>Saved Files</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
 
             <SidebarSeparator/>
 
@@ -1218,7 +1316,3 @@ export default function CoursePage() {
     </SidebarProvider>
   );
 }
-
-    
-
-    
