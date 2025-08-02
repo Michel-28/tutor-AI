@@ -43,6 +43,7 @@ import {
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { useCourses } from "@/hooks/use-courses";
+import { Skeleton } from "./ui/skeleton";
 
 // Mapping of course names to icons
 const courseIcons: { [key: string]: React.ElementType } = {
@@ -135,9 +136,9 @@ export function TutorAiDashboard() {
             Array.from({ length: 4 }).map((_, i) => (
               <Card key={i}>
                 <CardContent className="flex flex-col items-center justify-center p-6">
-                   <div className="mb-4 h-10 w-10 bg-muted rounded-full animate-pulse" />
-                   <div className="h-6 w-3/4 mb-2 bg-muted rounded animate-pulse" />
-                   <div className="h-4 w-1/2 bg-muted rounded animate-pulse" />
+                   <Skeleton className="mb-4 h-10 w-10 rounded-full" />
+                   <Skeleton className="h-6 w-3/4 mb-2 rounded" />
+                   <Skeleton className="h-4 w-1/2 rounded" />
                 </CardContent>
               </Card>
             ))

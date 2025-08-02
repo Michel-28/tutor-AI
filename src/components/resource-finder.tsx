@@ -1,3 +1,4 @@
+
 // src/components/resource-finder.tsx
 'use client';
 
